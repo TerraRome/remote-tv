@@ -151,3 +151,47 @@ building against a device that cannot complete pairing.
   still carries a schema-derived placeholder for `secret_ack`, clearly marked as
   such; no `secret_ack` has ever been observed from this box.
 * No attempt to bypass, root, or reconfigure the box.
+
+---
+
+# Second device — Mi TV (`192.168.1.5`)
+
+Same procedure, applied to the other Android TV set on this LAN.
+
+## Identity
+
+| property | value |
+|---|---|
+| mDNS instance | **"TV"** |
+| host | `Android.local.` |
+| port | 6466 |
+| TXT | `bt=20:72:A9:51:33:26` |
+| IP | `192.168.1.5` |
+| certificate CN | `atvremote/dangal/dangal/MiTV-AXSO0/20:72:A9:51:33:26` |
+| certificate | self-signed, RSA 2048, SHA-256, valid 2021-07-14 → 2038-01-19, serial `017FCAE0988A` |
+
+Note the mDNS hostname is `Android.local.` (not `Android-3.local.` as first
+guessed from the earlier browse output) — the instance name is plain `TV`, which
+is easy to confuse with `TV Ruang Tamu`.
+
+## Ports on `192.168.1.5`
+
+| port | service | state |
+|---|---|---|
+| 6466 | Android TV Remote (remote) | **open** |
+| 6467 | Android TV Remote (pairing) | **open** |
+| 5555 | ADB | **closed** (`Connection refused`) |
+| 8009 | Google Cast (TLS) | **open** |
+
+## Comparison with the B860H
+
+| property | B860H (`192.168.1.2`) | Mi TV (`192.168.1.5`) |
+|---|---|---|
+| mDNS instance | TV Ruang Tamu | TV |
+| mDNS host | `Android-2.local.` | `Android.local.` |
+| cert CN | `atvremote/B860HV5_Telkom/B860HV5_Telkom/B860H V5.0/C4:74:1E:BE:B4:77` | `atvremote/dangal/dangal/MiTV-AXSO0/20:72:A9:51:33:26` |
+| cert validity | 2008-12-31 → 2038-01-19 | 2021-07-14 → 2038-01-19 |
+| 6466 / 6467 | open / open | open / open |
+| 5555 ADB | closed | closed |
+| 8009 Cast | open | open |
+| pairing dialog | **never appears** (control test) | to be determined |
