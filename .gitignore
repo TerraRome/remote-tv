@@ -52,3 +52,6 @@ tool/.probe_cert.*/
 # CocoaPods
 ios/Podfile.lock
 macos/Podfile.lock
+
+# Test fixtures: never commit private keys
+test/fixtures/*_key.pem

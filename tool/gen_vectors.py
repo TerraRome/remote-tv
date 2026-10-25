@@ -284,8 +284,8 @@ def reference_pairing_secret(client_cert_pem: bytes, server_cert_der: bytes, cod
 
 
 def build_secret_vectors() -> dict:
+    # Only the certificate is needed: the secret hashes public numbers.
     client_cert_pem = (FIXTURES / "client_cert.pem").read_bytes()
-    client_key_pem = (FIXTURES / "client_key.pem").read_bytes()
     server_cert_pem = (FIXTURES / "server_cert.pem").read_bytes()
     server_cert_der = x509.load_pem_x509_certificate(server_cert_pem).public_bytes(
         encoding=serialization.Encoding.DER
@@ -304,13 +304,11 @@ def build_secret_vectors() -> dict:
         "generator": "tool/gen_vectors.py",
         "fixtures": {
             "client_cert_pem": "test/fixtures/client_cert.pem",
-            "client_key_pem": "test/fixtures/client_key.pem",
             "server_cert_pem": "test/fixtures/server_cert.pem",
         },
         "client": nums(client_cert),
         "server": nums(server_cert),
         "server_cert_der_hex": server_cert_der.hex(),
-        "client_key_pem_head": client_key_pem.split(b"\n")[0].decode(),
         "vectors": [
             {
                 "code": code,
