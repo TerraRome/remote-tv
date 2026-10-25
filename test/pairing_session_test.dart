@@ -220,6 +220,12 @@ void main() {
       expect(transport.sent.last.secret.secret, hasLength(32));
       expect(PairingSecret.matchesCodePrefix(expected, code), isTrue);
 
+      // The real Mi TV echoes the 32-byte secret back inside SecretAck; it is
+      // not an empty message. Verified against the captured frame.
+      final ack = OuterMessage.fromBuffer(frames('secret_ack').single);
+      expect(ack.hasSecretAck(), isTrue);
+      expect(ack.secretAck.secret, hasLength(32));
+
       await session.close();
     });
 

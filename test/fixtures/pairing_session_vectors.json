@@ -25,9 +25,9 @@
   ],
   "secret_ack": {
     "server_frames_hex": [
-      "080210c801ca02020a00"
+      "080210c801ca02220a20eff0c787da228ffa2848d36e287e2e27793afe43b11d6554e88e63c2dd5ec203"
     ],
-    "note": "PLACEHOLDER \u2014 NOT A CAPTURE. pairing.py never builds a secret_ack, and no device has produced one for this project yet. Derived from polo.proto so the state machine can be tested; replace with a real capture once a supported TV completes pairing."
+    "note": "verbatim capture from a real Mi TV (MiTV-AXSO0, 192.168.1.5) that completed pairing. The TV echoes the 32-byte secret back inside SecretAck, it is not empty."
   },
   "server_error": {
     "server_frames_hex": [

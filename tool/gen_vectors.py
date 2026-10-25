@@ -199,7 +199,11 @@ def build_pairing_session_vectors() -> dict:
     capture_file = pathlib.Path(__file__).resolve().parents[1] / "tool" / ".probe_cert" / "secret_ack_frame.hex"
     if capture_file.exists():
         secret_ack_hex = capture_file.read_text().strip()
-        secret_ack_source = f"verbatim capture ({capture_file.name})"
+        secret_ack_source = (
+            "verbatim capture from a real Mi TV (MiTV-AXSO0, 192.168.1.5) that "
+            "completed pairing. The TV echoes the 32-byte secret back inside "
+            "SecretAck, it is not empty."
+        )
     else:
         secret_ack_hex = outer(secret_ack=polo_pb2.SecretAck(secret=b"")).SerializeToString().hex()
         secret_ack_source = (
