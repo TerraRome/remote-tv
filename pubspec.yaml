@@ -33,6 +33,9 @@ dependencies:
   # Discovery
   multicast_dns: ^0.3.2
 
+  # Protocol (generated from proto/*.proto by protoc_plugin 22.3.0)
+  protobuf: ^4.1.0
+
   # Utilities
   logger: ^2.5.0
 

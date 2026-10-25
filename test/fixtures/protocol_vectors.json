@@ -1,0 +1,118 @@
+{
+  "_source": "androidtvremote2 v0.3.2 (polo.proto, remotemessage.proto) + base.py framing",
+  "generator": "tool/gen_vectors.py",
+  "pairing_messages": [
+    {
+      "name": "outer_pairing_request",
+      "proto": "polo.wire.protobuf.OuterMessage",
+      "message_hex": "080210c80152160a0961747672656d6f7465120972656d6f74652d7476",
+      "frame_hex": "1d080210c80152160a0961747672656d6f7465120972656d6f74652d7476"
+    },
+    {
+      "name": "outer_options",
+      "proto": "polo.wire.protobuf.OuterMessage",
+      "message_hex": "080210c801a201080a04080310061801",
+      "frame_hex": "10080210c801a201080a04080310061801"
+    },
+    {
+      "name": "outer_configuration",
+      "proto": "polo.wire.protobuf.OuterMessage",
+      "message_hex": "080210c801f201080a04080310061001",
+      "frame_hex": "10080210c801f201080a04080310061001"
+    },
+    {
+      "name": "outer_secret",
+      "proto": "polo.wire.protobuf.OuterMessage",
+      "message_hex": "080210c801c202220a20000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f",
+      "frame_hex": "2a080210c801c202220a20000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f"
+    },
+    {
+      "name": "outer_secret_ack",
+      "proto": "polo.wire.protobuf.OuterMessage",
+      "message_hex": "080210c801ca02020a00",
+      "frame_hex": "0a080210c801ca02020a00"
+    },
+    {
+      "name": "outer_configuration_ack",
+      "proto": "polo.wire.protobuf.OuterMessage",
+      "message_hex": "080210c801fa0100",
+      "frame_hex": "08080210c801fa0100"
+    }
+  ],
+  "remote_messages": [
+    {
+      "name": "remote_key_inject_power",
+      "proto": "remote.RemoteMessage",
+      "message_hex": "5204081a1003",
+      "frame_hex": "065204081a1003"
+    },
+    {
+      "name": "remote_configure_reply",
+      "proto": "remote.RemoteMessage",
+      "message_hex": "0a1c08ee04121718012201312a0961747672656d6f74653205312e302e30",
+      "frame_hex": "1e0a1c08ee04121718012201312a0961747672656d6f74653205312e302e30"
+    },
+    {
+      "name": "remote_set_active",
+      "proto": "remote.RemoteMessage",
+      "message_hex": "120308ee04",
+      "frame_hex": "05120308ee04"
+    },
+    {
+      "name": "remote_ping_request",
+      "proto": "remote.RemoteMessage",
+      "message_hex": "4202082a",
+      "frame_hex": "044202082a"
+    },
+    {
+      "name": "remote_ping_response",
+      "proto": "remote.RemoteMessage",
+      "message_hex": "4a02082a",
+      "frame_hex": "044a02082a"
+    }
+  ],
+  "framing": [
+    {
+      "name": "varint_127",
+      "message_hex": "000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f202122232425262728292a2b2c2d2e2f303132333435363738393a3b3c3d3e3f404142434445464748494a4b4c4d4e4f505152535455565758595a5b5c5d5e5f606162636465666768696a6b6c6d6e6f707172737475767778797a7b7c7d7e",
+      "frame_hex": "7f000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f202122232425262728292a2b2c2d2e2f303132333435363738393a3b3c3d3e3f404142434445464748494a4b4c4d4e4f505152535455565758595a5b5c5d5e5f606162636465666768696a6b6c6d6e6f707172737475767778797a7b7c7d7e"
+    },
+    {
+      "name": "varint_128",
+      "message_hex": "000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f202122232425262728292a2b2c2d2e2f303132333435363738393a3b3c3d3e3f404142434445464748494a4b4c4d4e4f505152535455565758595a5b5c5d5e5f606162636465666768696a6b6c6d6e6f707172737475767778797a7b7c7d7e7f",
+      "frame_hex": "8001000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f202122232425262728292a2b2c2d2e2f303132333435363738393a3b3c3d3e3f404142434445464748494a4b4c4d4e4f505152535455565758595a5b5c5d5e5f606162636465666768696a6b6c6d6e6f707172737475767778797a7b7c7d7e7f"
+    }
+  ],
+  "streams": [
+    {
+      "name": "truncated_message",
+      "chunks_hex": [
+        "06",
+        "5204081a",
+        "1003"
+      ],
+      "expected_frames_hex": [
+        "5204081a1003"
+      ]
+    },
+    {
+      "name": "two_messages_one_chunk",
+      "chunks_hex": [
+        "160a0961747672656d6f7465120972656d6f74652d7476080a04080310061801"
+      ],
+      "expected_frames_hex": [
+        "0a0961747672656d6f7465120972656d6f74652d7476",
+        "0a04080310061801"
+      ]
+    },
+    {
+      "name": "empty_message",
+      "chunks_hex": [
+        "00"
+      ],
+      "expected_frames_hex": [
+        ""
+      ]
+    }
+  ]
+}

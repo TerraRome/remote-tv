@@ -112,38 +112,22 @@ class AndroidTvConnectionManager {
   }
 
   /// Perform pairing on port 6467.
+  ///
+  /// Not implemented yet: the polo.wire.protobuf exchange lands in T5a/T5b.
+  /// No wire bytes are fabricated here on purpose.
   Future<DriverPairingSession> pair(DriverDevice device) async {
-    AppLogger.d('[AndroidTvConnMgr] pair() device=${device.id}');
     if (_disposed) throw StateError('Connection manager disposed');
-
-    _connectionStateController.add(TvConnectionState.pairing);
-    final ack = await _protocol.initiatePairing();
-    AppLogger.d('[AndroidTvConnMgr] pairing ack received: $ack');
-
-    return DriverPairingSession(
-      deviceId: device.id,
-      sessionId: 'pair_${device.id}_${DateTime.now().millisecondsSinceEpoch}',
-      pin: 0,
-      isPaired: false,
-      createdAt: DateTime.now(),
-      expiresAt: DateTime.now().add(const Duration(seconds: 30)),
+    throw const DriverNotImplementedException(
+      'Android TV pairing is not implemented yet (T5a/T5b)',
     );
   }
 
   /// Submit the code shown on the TV to complete pairing.
   Future<bool> submitPin(DriverPairingSession session, String pin) async {
-    AppLogger.d('[AndroidTvConnMgr] submitPin() pin=$pin');
     if (_disposed) throw StateError('Connection manager disposed');
-    try {
-      await _protocol.sendPin(pin);
-      return _protocol.isPaired;
-    } catch (e, s) {
-      AppLogger.e('[AndroidTvConnMgr] submitPin error', e, s);
-      throw DriverPairingException(
-        'Pairing failed: $e',
-        cause: e is Exception ? e : null,
-      );
-    }
+    throw const DriverNotImplementedException(
+      'Android TV pairing is not implemented yet (T5b)',
+    );
   }
 
   /// Disconnect from the device.
@@ -161,23 +145,15 @@ class AndroidTvConnectionManager {
   }
 
   /// Send a key event.
+  ///
+  /// Not implemented yet: `remote.RemoteMessage` key injection lands in T6.
   Future<void> sendKeyEvent(int keyCode, {int action = 0}) async {
-    AppLogger.d('[AndroidTvConnMgr] sendKeyEvent keyCode=$keyCode');
     if (!isConnected) {
       throw DriverConnectionException('Not connected to device');
     }
-    try {
-      await _protocol.sendKeyEvent(keyCode, 0);
-      if (action == 0) {
-        await _protocol.sendKeyEvent(keyCode, 1);
-      }
-    } catch (e, s) {
-      AppLogger.e('[AndroidTvConnMgr] key event error', e, s);
-      throw DriverCommandException(
-        'Key event failed: $e',
-        cause: e is Exception ? e : null,
-      );
-    }
+    throw const DriverNotImplementedException(
+      'Android TV key injection is not implemented yet (T6)',
+    );
   }
 
   /// Clean up.
