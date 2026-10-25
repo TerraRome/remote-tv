@@ -3,6 +3,21 @@ import 'dart:typed_data';
 
 import 'package:basic_utils/basic_utils.dart';
 
+/// Wrap raw DER bytes in PEM armour.
+///
+/// `basic_utils` only parses certificates from PEM, and the TLS layer hands us
+/// DER, so this conversion is unavoidable.
+String certificatePemFromDer(Uint8List der) {
+  final body = base64.encode(der);
+  final chunks = <String>[];
+  for (var i = 0; i < body.length; i += 64) {
+    chunks.add(body.substring(i, (i + 64).clamp(0, body.length)));
+  }
+  return '-----BEGIN CERTIFICATE-----\n'
+      '${chunks.join('\n')}\n'
+      '-----END CERTIFICATE-----\n';
+}
+
 /// RSA public numbers of an X.509 certificate, in the exact byte encoding that
 /// the reference pairing implementation hashes.
 ///
@@ -38,7 +53,7 @@ final class RsaPublicNumbers {
 
   /// Parse from a DER certificate (what `SSLSocket.peerCertificate` returns).
   factory RsaPublicNumbers.fromCertificateDer(Uint8List der) {
-    return RsaPublicNumbers.fromCertificatePem(_derToPem(der));
+    return RsaPublicNumbers.fromCertificatePem(certificatePemFromDer(der));
   }
 
   /// `bytes.fromhex(f"{self:X}")` — no padding, as-is.
@@ -54,16 +69,5 @@ final class RsaPublicNumbers {
       out[i] = int.parse(even.substring(i * 2, i * 2 + 2), radix: 16);
     }
     return out;
-  }
-
-  static String _derToPem(Uint8List der) {
-    final body = base64.encode(der);
-    final chunks = <String>[];
-    for (var i = 0; i < body.length; i += 64) {
-      chunks.add(body.substring(i, (i + 64).clamp(0, body.length)));
-    }
-    return '-----BEGIN CERTIFICATE-----\n'
-        '${chunks.join('\n')}\n'
-        '-----END CERTIFICATE-----\n';
   }
 }

@@ -1,6 +1,7 @@
 {
   "_source": "androidtvremote2 v0.3.2 pairing.py::_handle_message (server side)",
   "captured_from_device": "B860H V5.0, 192.168.1.2:6467, TLS1.3 mutual auth",
+  "server_cert_der_hex": "3082021b30820204a0030201020206011e8f7d81cc300d06092a864886f70d01010b0500304f314d304b06035504030c4461747672656d6f74652f423836304856355f54656c6b6f6d2f423836304856355f54656c6b6f6d2f42383630482056352e302f43343a37343a31453a42453a42343a3737301e170d3038313233313137303030305a170d3338303131393033313430375a304f314d304b06035504030c4461747672656d6f74652f423836304856355f54656c6b6f6d2f423836304856355f54656c6b6f6d2f42383630482056352e302f43343a37343a31453a42453a42343a373730820122300d06092a864886f70d01010105000382010f003082010a0282010100c344bbc392fd05600419c5a06a047bbc2ae45b7aeb0528f8e1acb1a8d4b927341e6f3bdeac1394b45b890608ecfc9541846c37d7de03868214be5c555edb98e6c52ce4b8f860bd8d2b245d5685c7c31889cec1df2befeabf754fcdf727a0a0c1a7d10d766e27623f488b4501ab3901f0ac0194f113d6e68af056de891067ccfef3c73e7de711e89a8c7954ad695917e338f8836fedc0284afe2215f77b8fbd580c2d72e60d3e3a71c971df718337d4e326d631bb0eb4e0add3e87ac7cda93d4845c97479e46a109506d5834c353aafe5e99f1d7eda5570d5e7ad37527e62d58c7d9845ff28c95647eb2f49ad3b6cd66ef3f46e5e20cf05199c292a6e210ce2290203010001300d06092a864886f70d01010b050003020000",
   "normal": {
     "server_frames_hex": [
       "080210c8015a00",
@@ -8,10 +9,36 @@
       "080210c801fa0100"
     ]
   },
+  "secret_requests": [
+    {
+      "code": "A3B2C3",
+      "secret_hex": "a3ff4d4d23d92f4a60a17a5df4f278073877484e71689b9c452b1269ce0e5096",
+      "message_hex": "080210c801c202220a20a3ff4d4d23d92f4a60a17a5df4f278073877484e71689b9c452b1269ce0e5096",
+      "frame_hex": "2a080210c801c202220a20a3ff4d4d23d92f4a60a17a5df4f278073877484e71689b9c452b1269ce0e5096"
+    },
+    {
+      "code": "8C1A2B",
+      "secret_hex": "8cdeb7ee8f8b4443a4c1d937446110eff78d4ba3dfff00ef2462b095bd2613a2",
+      "message_hex": "080210c801c202220a208cdeb7ee8f8b4443a4c1d937446110eff78d4ba3dfff00ef2462b095bd2613a2",
+      "frame_hex": "2a080210c801c202220a208cdeb7ee8f8b4443a4c1d937446110eff78d4ba3dfff00ef2462b095bd2613a2"
+    }
+  ],
+  "secret_ack": {
+    "server_frames_hex": [
+      "080210c801ca02020a00"
+    ],
+    "note": "PLACEHOLDER \u2014 NOT A CAPTURE. pairing.py never builds a secret_ack, and no device has produced one for this project yet. Derived from polo.proto so the state machine can be tested; replace with a real capture once a supported TV completes pairing."
+  },
   "server_error": {
     "server_frames_hex": [
       "0802109003"
     ],
     "status": "STATUS_ERROR"
+  },
+  "bad_secret": {
+    "server_frames_hex": [
+      "0802109203"
+    ],
+    "status": "STATUS_BAD_SECRET"
   }
 }

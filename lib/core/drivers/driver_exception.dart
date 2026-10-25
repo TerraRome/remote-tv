@@ -20,8 +20,8 @@ class DriverConnectionException extends DriverException {
 }
 
 class DriverPairingException extends DriverException {
-  const DriverPairingException(super.message, {super.cause})
-    : super(code: 'PAIRING_ERROR');
+  const DriverPairingException(super.message, {super.cause, String? code})
+    : super(code: code ?? 'PAIRING_ERROR');
 }
 
 class DriverCommandException extends DriverException {

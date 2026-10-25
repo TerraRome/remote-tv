@@ -7,6 +7,7 @@ import '../../driver_exception.dart';
 import '../protocol/android_tv_message_codec.dart';
 import '../protocol/generated/polo.pb.dart';
 import '../transport/android_tv_transport.dart';
+import 'pairing_secret.dart';
 
 /// How far the pairing handshake has progressed.
 enum AndroidTvPairingStage {
@@ -24,8 +25,14 @@ enum AndroidTvPairingStage {
   /// Sent `configuration`, waiting for `configuration_ack`.
   configuration,
 
-  /// Handshake done. The TV is showing the code; `submitCode` lands in T5b.
+  /// Handshake done. The TV is showing the code; waiting for the user to type it.
   awaitingCode,
+
+  /// The code was submitted and the secret is in flight.
+  verifying,
+
+  /// `secret_ack` received with `STATUS_OK`.
+  paired,
 
   /// Terminal failure; see the exception thrown by [AndroidTvPairingSession.start].
   failed,
@@ -49,13 +56,28 @@ enum AndroidTvPairingStage {
 final class AndroidTvPairingSession {
   AndroidTvPairingSession({
     required AndroidTvTransport transport,
+    required this.clientCertificatePem,
     this.clientName = AndroidTvConstants.clientName,
     this.stageTimeout = AndroidTvConstants.pairingStageTimeout,
+    this.userTimeout = AndroidTvConstants.pairingUserTimeout,
+    this.onRawFrame,
   }) : _transport = transport;
 
   final AndroidTvTransport _transport;
+
+  /// Called with every decoded server payload, verbatim. Used by
+  /// `tool/pair_probe.dart` to record golden frames; the app leaves it null.
+  final void Function(Uint8List payload)? onRawFrame;
+
+  /// PEM of our own client certificate, the same one the TLS handshake used.
+  /// Its RSA public numbers are half of the pairing secret.
+  final String clientCertificatePem;
+
   final String clientName;
   final Duration stageTimeout;
+
+  /// How long the user may sit on the code screen before the session is dropped.
+  final Duration userTimeout;
 
   final _codec = AndroidTvMessageCodec();
   StreamSubscription<Uint8List>? _subscription;
@@ -68,10 +90,17 @@ final class AndroidTvPairingSession {
   Object? _failure;
   bool _closed = false;
 
+  Timer? _idleTimer;
+  bool _timedOut = false;
+
   bool _started = false;
   AndroidTvPairingStage _stage = AndroidTvPairingStage.idle;
 
   AndroidTvPairingStage get stage => _stage;
+
+  /// True when the user let the code screen sit past [userTimeout]; the caller
+  /// must start a fresh session (the TV shows a new code).
+  bool get timedOut => _timedOut;
 
   final int _createdAt = DateTime.now().microsecondsSinceEpoch;
 
@@ -93,7 +122,7 @@ final class AndroidTvPairingSession {
       _stage = AndroidTvPairingStage.connecting;
       AppLogger.i('[pair] connecting to $host:$port');
       await _transport.connect(host, port);
-      serverCertificateDer = _transport.serverCertificate?.der;
+      serverCertificateDer = _transport.serverCertificateDer;
       if (serverCertificateDer == null) {
         AppLogger.w('[pair] TV presented no certificate; T5b secret will fail');
       }
@@ -124,6 +153,7 @@ final class AndroidTvPairingSession {
 
       _stage = AndroidTvPairingStage.awaitingCode;
       AppLogger.i('[pair] handshake complete; the TV is showing the code');
+      _startIdleTimer();
     } catch (error, stackTrace) {
       _stage = AndroidTvPairingStage.failed;
       AppLogger.e('[pair] handshake failed', error, stackTrace);
@@ -131,15 +161,153 @@ final class AndroidTvPairingSession {
     }
   }
 
-  /// Submit the code displayed on the TV. Lands in T5b.
-  Future<void> submitCode(String code) async {
-    throw const DriverNotImplementedException(
-      'Submitting the pairing code is implemented in T5b',
-    );
+  /// Drop the session if the user never types the code. The TV keeps the code on
+  /// screen for its own lifetime, but our socket would go stale.
+  void _startIdleTimer() {
+    _idleTimer?.cancel();
+    _idleTimer = Timer(userTimeout, () {
+      if (_stage != AndroidTvPairingStage.awaitingCode) return;
+      _timedOut = true;
+      _stage = AndroidTvPairingStage.failed;
+      AppLogger.w(
+        '[pair] no code entered within ${userTimeout.inSeconds}s; dropping session',
+      );
+      unawaited(_transport.disconnect());
+    });
   }
+
+  void _cancelIdleTimer() {
+    _idleTimer?.cancel();
+    _idleTimer = null;
+  }
+
+  /// Whether [code] is a well-formed pairing code: exactly 6 hexadecimal
+  /// symbols, either case. Mirrors the reference's `len == 6` + `bytes.fromhex`
+  /// check, which runs before anything is sent.
+  static bool isValidCode(String code) =>
+      _isSixHexSymbols(code.trim().toUpperCase());
+
+  /// Submit the code displayed on the TV and complete pairing.
+  ///
+  /// Mirrors `pairing.py::async_finish_pairing`:
+  ///   * the code must be exactly 6 hexadecimal symbols (`bytes.fromhex` in the
+  ///     reference, so upper and lower case are both accepted),
+  ///   * the secret is SHA-256 over both RSA public keys plus `code[2:]`,
+  ///   * the first digest byte must equal `int(code[0:2], 16)`; a mismatch is
+  ///     rejected locally, before anything is sent,
+  ///   * only then is `secret` sent, and `secret_ack` awaited.
+  ///
+  /// The socket is *not* reopened: this runs on the connection that [start]
+  /// established. Call [close] afterwards on success.
+  Future<void> submitCode(String code) async {
+    if (_stage != AndroidTvPairingStage.awaitingCode) {
+      throw DriverPairingException(
+        'Cannot submit a code while the session is ${_stage.name}',
+      );
+    }
+
+    final normalized = code.trim().toUpperCase();
+    if (!_isSixHexSymbols(normalized)) {
+      // Reference rejects this without touching the wire.
+      throw DriverPairingException(
+        'Pairing code must be exactly 6 hexadecimal symbols, got "$code"',
+      );
+    }
+
+    final serverDer = serverCertificateDer;
+    if (serverDer == null) {
+      throw const DriverPairingException(
+        'The TV certificate from the handshake is missing; restart pairing',
+      );
+    }
+
+    _cancelIdleTimer();
+    _stage = AndroidTvPairingStage.verifying;
+
+    final Uint8List secret;
+    try {
+      secret = PairingSecret.compute(
+        clientCertificatePem: clientCertificatePem,
+        serverCertificateDer: serverDer,
+        code: normalized,
+      );
+    } catch (error, stackTrace) {
+      _stage = AndroidTvPairingStage.failed;
+      AppLogger.e(
+        '[pair] cannot compute the pairing secret',
+        error,
+        stackTrace,
+      );
+      throw DriverPairingException(
+        'Cannot compute the pairing secret: $error',
+        cause: error is Exception ? error : null,
+      );
+    }
+
+    if (!PairingSecret.matchesCodePrefix(secret, normalized)) {
+      // The reference raises InvalidAuth here and never sends a secret.
+      AppLogger.w(
+        '[pair] code $normalized does not match the certificate pair',
+      );
+      _stage = AndroidTvPairingStage.failed;
+      await _closeAfterRejection();
+      throw const DriverPairingException(
+        'That code does not match this TV. The TV is showing a new code now; '
+        'start pairing again.',
+        code: 'BAD_CODE',
+      );
+    }
+
+    final message = _createMessage();
+    message.ensureSecret().secret = secret;
+    // Send first, then wait: `_deliver` queues a response that arrives before a
+    // waiter is attached, so there is no race and no unattended future.
+    final OuterMessage response;
+    try {
+      await _send(message);
+      response = await _next('secret_ack');
+    } catch (error, stackTrace) {
+      _stage = AndroidTvPairingStage.failed;
+      AppLogger.e('[pair] no secret_ack', error, stackTrace);
+      rethrow;
+    }
+
+    if (response.status != OuterMessage_Status.STATUS_OK) {
+      _stage = AndroidTvPairingStage.failed;
+      AppLogger.w('[pair] TV rejected the secret with ${response.status.name}');
+      await _closeAfterRejection();
+      throw DriverPairingException(
+        'The TV rejected the pairing code (${response.status.name})',
+        code: response.status.name,
+      );
+    }
+    if (!response.hasSecretAck()) {
+      _stage = AndroidTvPairingStage.failed;
+      throw DriverPairingException(
+        'Expected secret_ack from the TV, got ${_describe(response)}',
+      );
+    }
+
+    _stage = AndroidTvPairingStage.paired;
+    AppLogger.i('[pair] secret accepted; pairing complete');
+  }
+
+  /// After a rejected secret the TV answers once with a bad status and then
+  /// stays silent on that socket, so the connection is useless: drop it.
+  Future<void> _closeAfterRejection() async {
+    try {
+      await _transport.disconnect();
+    } catch (error, stackTrace) {
+      AppLogger.w('[pair] close after rejection failed', error, stackTrace);
+    }
+  }
+
+  static bool _isSixHexSymbols(String code) =>
+      code.length == 6 && RegExp(r'^[0-9A-F]{6}$').hasMatch(code);
 
   Future<void> close() async {
     _closed = true;
+    _cancelIdleTimer();
     await _subscription?.cancel();
     _subscription = null;
     _waiter = null;
@@ -238,6 +406,7 @@ final class AndroidTvPairingSession {
         '[pair] <- ${_describe(message)} '
         '(v${message.protocolVersion}, ${message.status.name})',
       );
+      onRawFrame?.call(payload);
       _deliver(message);
     }
   }

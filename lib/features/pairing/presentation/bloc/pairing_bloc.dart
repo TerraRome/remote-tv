@@ -1,6 +1,7 @@
 import 'package:flutter/foundation.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:injectable/injectable.dart';
+import '../../../../core/drivers/driver_exception.dart';
 import '../../domain/repositories/connection_repository.dart';
 import 'pairing_event.dart';
 import 'pairing_state.dart';
@@ -36,6 +37,7 @@ final class PairingBloc extends Bloc<PairingEvent, PairingState> {
           device: event.device,
           sessionId: session.sessionId,
           pin: session.pin,
+          expiresAt: session.expiresAt,
         ),
       );
     } catch (error) {
@@ -53,6 +55,7 @@ final class PairingBloc extends Bloc<PairingEvent, PairingState> {
   ) async {
     final currentState = state;
     if (currentState is PairingAwaitingPin) {
+      emit(PairingVerifying(currentState.device));
       try {
         await _connectionRepository.submitPin(
           currentState.sessionId,
@@ -60,9 +63,24 @@ final class PairingBloc extends Bloc<PairingEvent, PairingState> {
         );
         emit(PairingSuccess(currentState.device));
       } catch (error) {
-        emit(PairingError(error.toString()));
+        // A rejected code kills the session: the TV now shows a new one.
+        emit(
+          PairingError(_messageOf(error), codeRejected: _isRejectedCode(error)),
+        );
       }
     }
+  }
+
+  /// Only a rejected code means the TV is already showing a new one. A timeout
+  /// or a dropped socket leaves the TV's state unknown.
+  static bool _isRejectedCode(Object error) {
+    if (error is! DriverPairingException) return false;
+    return error.code == 'BAD_CODE' || error.code == 'STATUS_BAD_SECRET';
+  }
+
+  static String _messageOf(Object error) {
+    if (error is DriverException) return error.message;
+    return error.toString();
   }
 
   void _onCancelPairing(CancelPairing event, Emitter<PairingState> emit) {

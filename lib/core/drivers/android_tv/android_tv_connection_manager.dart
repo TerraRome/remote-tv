@@ -12,7 +12,7 @@ import '../models/driver_pairing_session.dart';
 import 'pairing/android_tv_pairing_session.dart';
 import 'pairing/certificate_manager.dart';
 import 'protocol/android_tv_protocol_handler.dart';
-import 'transport/android_tv_transport.dart';
+import 'pairing/rsa_public_numbers.dart';
 import 'transport/secure_tls_transport.dart';
 
 /// Manages the Android TV remote (v2) connections.
@@ -29,6 +29,7 @@ class AndroidTvConnectionManager {
 
   AndroidTvProtocolHandler? _protocol;
   AndroidTvPairingSession? _pairingSession;
+  DriverDevice? _pairingDevice;
 
   DriverDevice? _connectedDevice;
   DateTime? _connectedAt;
@@ -125,14 +126,18 @@ class AndroidTvConnectionManager {
   /// the code.
   ///
   /// The session is kept in memory because the TV certificate captured during
-  /// the handshake is needed to compute the secret in T5b.
+  /// the handshake is needed to compute the secret, and because the socket must
+  /// stay open between [pair] and [submitPin].
   Future<DriverPairingSession> pair(DriverDevice device) async {
     if (_disposed) throw StateError('Connection manager disposed');
 
     await _closePairingSession();
+    final transport = await _newTransport(device);
     final session = AndroidTvPairingSession(
-      transport: await _newTransport(device),
+      transport: transport,
+      clientCertificatePem: transport.clientCertificatePem,
       stageTimeout: AndroidTvConstants.pairingStageTimeout,
+      userTimeout: AndroidTvConstants.pairingUserTimeout,
     );
     try {
       await session.start(
@@ -144,6 +149,7 @@ class AndroidTvConnectionManager {
       rethrow;
     }
     _pairingSession = session;
+    _pairingDevice = device;
 
     return DriverPairingSession(
       deviceId: device.id,
@@ -151,17 +157,46 @@ class AndroidTvConnectionManager {
       pin: null,
       isPaired: false,
       createdAt: DateTime.now(),
+      expiresAt: DateTime.now().add(AndroidTvConstants.pairingUserTimeout),
     );
   }
 
-  /// Submit the code shown on the TV to complete pairing. Lands in T5b.
+  /// Submit the code shown on the TV to complete pairing.
+  ///
+  /// On success the TV certificate is persisted against the device and the
+  /// pairing socket is closed. On failure the session is dead — the TV answers
+  /// once with a bad status and then stays silent on that socket — so it is
+  /// dropped and the caller must start over.
   Future<bool> submitPin(DriverPairingSession session, String pin) async {
     if (_disposed) throw StateError('Connection manager disposed');
     final pairing = _pairingSession;
-    if (pairing == null) {
-      throw const DriverPairingException('No pairing session in progress');
+    final device = _pairingDevice;
+    if (pairing == null || device == null) {
+      throw const DriverPairingException(
+        'No pairing session in progress; start pairing again',
+      );
     }
-    await pairing.submitCode(pin);
+
+    try {
+      await pairing.submitCode(pin);
+    } catch (_) {
+      await _closePairingSession();
+      rethrow;
+    }
+
+    final serverDer = pairing.serverCertificateDer;
+    if (serverDer == null) {
+      await _closePairingSession();
+      throw const DriverPairingException(
+        'Paired, but the TV certificate was not captured; start over',
+      );
+    }
+    await _certificates.savePairedDevice(
+      deviceId: device.id,
+      host: device.ipAddress,
+      serverCertificatePem: certificatePemFromDer(serverDer),
+    );
+    await _closePairingSession();
     return true;
   }
 
@@ -169,6 +204,8 @@ class AndroidTvConnectionManager {
   Future<void> disconnect() async {
     AppLogger.d('[AndroidTvConnMgr] disconnect()');
     _connectionStateController.add(TvConnectionState.disconnecting);
+    // An in-flight pairing session holds its own socket; drop it too.
+    await _closePairingSession();
     try {
       await _protocol?.dispose();
     } on DriverException catch (e, s) {
@@ -203,11 +240,12 @@ class AndroidTvConnectionManager {
   Future<void> _closePairingSession() async {
     final session = _pairingSession;
     _pairingSession = null;
+    _pairingDevice = null;
     await session?.close();
   }
 
   /// Build a transport carrying this device's client certificate.
-  Future<AndroidTvTransport> _newTransport(DriverDevice device) async {
+  Future<SecureTlsTransport> _newTransport(DriverDevice device) async {
     final certificatePem = await _certificates.ensureCertificate(
       device.id,
       commonName: AndroidTvConstants.clientName,

@@ -5,14 +5,22 @@ final class PairingSuccessView extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return const Center(
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          Icon(Icons.check_circle, color: Colors.green, size: 64),
-          SizedBox(height: 16),
-          Text('Pairing successful!'),
-        ],
+    final theme = Theme.of(context);
+    return Center(
+      child: Padding(
+        padding: const EdgeInsets.all(24),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Icon(
+              Icons.check_circle,
+              color: theme.colorScheme.primary,
+              size: 64,
+            ),
+            const SizedBox(height: 16),
+            Text('Paired', style: theme.textTheme.titleLarge),
+          ],
+        ),
       ),
     );
   }

@@ -38,7 +38,7 @@ final class SecureTlsTransport implements AndroidTvTransport {
   bool get isConnected => _socket != null;
 
   @override
-  X509Certificate? get serverCertificate => _socket?.peerCertificate;
+  Uint8List? get serverCertificateDer => _socket?.peerCertificate?.der;
 
   @override
   Stream<Uint8List> get incomingMessages => _messageController.stream;

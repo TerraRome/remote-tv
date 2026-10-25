@@ -47,6 +47,7 @@ app.*.map.json
 
 # tool/pair_probe.dart persistent client identity (never commit keys)
 tool/.probe_cert/
+tool/.probe_cert.*/
 
 # CocoaPods
 ios/Podfile.lock

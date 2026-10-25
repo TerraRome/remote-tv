@@ -1,5 +1,4 @@
 import 'dart:async';
-import 'dart:io';
 import 'dart:typed_data';
 
 import '../../../logger/app_logger.dart';
@@ -76,7 +75,7 @@ class AndroidTvProtocolHandler {
     await _transport.send(_codec.encodeFrame(message));
   }
 
-  X509Certificate? get serverCertificate => _transport.serverCertificate;
+  Uint8List? get serverCertificateDer => _transport.serverCertificateDer;
 
   bool get isConnected => _transport.isConnected;
 

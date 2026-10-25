@@ -24,4 +24,8 @@ final class AndroidTvConstants {
   /// `pairing.py::PAIRING_TIMEOUT` — every handshake step is answered by the TV
   /// itself, so this never waits on a human.
   static const Duration pairingStageTimeout = Duration(seconds: 10);
+
+  /// How long the user may sit on the code screen before the pairing session is
+  /// considered dead and the flow has to restart.
+  static const Duration pairingUserTimeout = Duration(minutes: 1);
 }

@@ -13,6 +13,19 @@ final class StorageKeys {
   static String androidTvPrivateKey(String deviceId) =>
       'android_tv.device.$deviceId.private_key';
 
+  /// The TV's own certificate (PEM), captured during pairing. Needed to
+  /// authenticate the TV on the remote port.
+  static String androidTvServerCertificate(String deviceId) =>
+      'android_tv.device.$deviceId.server_certificate';
+
+  /// Whether pairing with this device completed successfully.
+  static String androidTvPaired(String deviceId) =>
+      'android_tv.device.$deviceId.paired';
+
+  /// Last known address of the paired TV, so T6 can reconnect without discovery.
+  static String androidTvHost(String deviceId) =>
+      'android_tv.device.$deviceId.host';
+
   // ── Last connected device ──
   static const String lastConnectedTv = 'last_connected_tv';
 

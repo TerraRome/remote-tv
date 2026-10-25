@@ -5,10 +5,10 @@ import '../../../discovery/domain/entities/tv_device.dart';
 import '../bloc/pairing_bloc.dart';
 import '../bloc/pairing_event.dart';
 import '../bloc/pairing_state.dart';
-import '../widgets/pairing_loading.dart';
-import '../widgets/pairing_pin_dialog.dart';
-import '../widgets/pairing_success.dart';
+import '../widgets/pairing_code_entry.dart';
 import '../widgets/pairing_error.dart';
+import '../widgets/pairing_loading.dart';
+import '../widgets/pairing_success.dart';
 
 final class PairingPage extends StatelessWidget {
   final TvDevice device;
@@ -32,8 +32,18 @@ final class _PairingViewState extends State<_PairingView> {
   @override
   void initState() {
     super.initState();
-    // Start pairing immediately with the selected device
     context.read<PairingBloc>().add(InitiatePairing(widget.device));
+  }
+
+  void _restart() {
+    final bloc = context.read<PairingBloc>();
+    bloc.add(const CancelPairing());
+    bloc.add(InitiatePairing(widget.device));
+  }
+
+  void _cancel() {
+    context.read<PairingBloc>().add(const CancelPairing());
+    if (context.canPop()) context.pop();
   }
 
   @override
@@ -42,27 +52,33 @@ final class _PairingViewState extends State<_PairingView> {
       appBar: AppBar(title: const Text('Pair TV')),
       body: BlocConsumer<PairingBloc, PairingState>(
         listener: (context, state) {
-          if (state is PairingAwaitingPin) {
-            showDialog(
-              context: context,
-              builder: (_) => PairingPinDialog(deviceName: state.device.name),
-            );
-          }
           if (state is PairingSuccess) {
             context.push('/remote/${state.device.id}', extra: state.device);
           }
         },
         builder: (context, state) {
           return switch (state) {
-            PairingInProgress() => const PairingLoading(),
-            PairingAwaitingPin() => const PairingLoading(),
-            PairingSuccess() => const PairingSuccessView(),
-            PairingError(message: final message) => PairingErrorView(
-              message: message,
-              onRetry: () =>
-                  context.read<PairingBloc>().add(const CancelPairing()),
+            PairingInProgress(:final device) => PairingLoading(
+              deviceName: device.name,
             ),
-            _ => const PairingLoading(),
+            PairingAwaitingPin() => PairingCodeEntry(
+              // Rebuild the field whenever a fresh session starts.
+              key: ValueKey(state.sessionId),
+              deviceName: state.device.name,
+              expiresAt: state.expiresAt,
+              onSubmit: (code) =>
+                  context.read<PairingBloc>().add(ConfirmPin(code)),
+              onCancel: _cancel,
+            ),
+            PairingVerifying() => const PairingVerifyingView(),
+            PairingSuccess() => const PairingSuccessView(),
+            PairingError(:final message, :final codeRejected) =>
+              PairingErrorView(
+                message: message,
+                codeRejected: codeRejected,
+                onRetry: _restart,
+              ),
+            PairingIdle() => PairingLoading(deviceName: widget.device.name),
           };
         },
       ),

@@ -151,9 +151,13 @@ empty_frames = [b""]
 def build_pairing_session_vectors() -> dict:
     """Server-side message sequence for one normal pairing handshake.
 
-    The three `normal` frames were captured from a real TV (B860H V5.0) by
-    running the reference flow on port 6467; `captured_from_device` holds the
-    exact bytes the TV sent so the generator can prove it still reproduces them.
+    The `normal` frames were captured from a real TV (B860H V5.0) by running the
+    reference flow on port 6467; `captured_from_device` holds the exact bytes the
+    TV sent so the generator can prove it still reproduces them.
+
+    `secret_ack` cannot be produced by `pairing.py` — the library only *receives*
+    it. It is stored as a verbatim capture instead, and the frame is re-parsed
+    here so a schema mismatch fails the generator rather than a test.
     """
     ack = outer(pairing_request_ack=polo_pb2.PairingRequestAck())
     # The TV is the *output* device (it displays the code), so it advertises
@@ -164,7 +168,11 @@ def build_pairing_session_vectors() -> dict:
     )
     config_ack = outer(configuration_ack=polo_pb2.ConfigurationAck())
 
-    normal = [ack.SerializeToString(), outer(options=server_options).SerializeToString(), config_ack.SerializeToString()]
+    normal = [
+        ack.SerializeToString(),
+        outer(options=server_options).SerializeToString(),
+        config_ack.SerializeToString(),
+    ]
 
     captured = [
         "080210c8015a00",
@@ -174,17 +182,81 @@ def build_pairing_session_vectors() -> dict:
     if [f.hex() for f in normal] != captured:
         print("pairing session vectors drifted from the captured TV frames", file=sys.stderr)
 
-    error = polo_pb2.OuterMessage(
+    # Rejections the TV sends: one frame, then it goes silent on that socket.
+    server_error = polo_pb2.OuterMessage(
         protocol_version=PROTOCOL_VERSION, status=polo_pb2.OuterMessage.STATUS_ERROR
     )
+    bad_secret = polo_pb2.OuterMessage(
+        protocol_version=PROTOCOL_VERSION,
+        status=polo_pb2.OuterMessage.STATUS_BAD_SECRET,
+    )
+
+    # `secret_ack` is the one server frame `pairing.py` cannot produce — the
+    # library only receives it. Prefer the verbatim capture dropped by
+    # `tool/pair_probe.dart` / the capture script; fall back to a schema-derived
+    # frame (same wire shape: protocol_version, STATUS_OK, empty SecretAck) so
+    # the generator still runs before anyone has paired a real TV.
+    capture_file = pathlib.Path(__file__).resolve().parents[1] / "tool" / ".probe_cert" / "secret_ack_frame.hex"
+    if capture_file.exists():
+        secret_ack_hex = capture_file.read_text().strip()
+        secret_ack_source = f"verbatim capture ({capture_file.name})"
+    else:
+        secret_ack_hex = outer(secret_ack=polo_pb2.SecretAck(secret=b"")).SerializeToString().hex()
+        secret_ack_source = (
+            "PLACEHOLDER — NOT A CAPTURE. pairing.py never builds a secret_ack, and no "
+            "device has produced one for this project yet. Derived from polo.proto so "
+            "the state machine can be tested; replace with a real capture once a "
+            "supported TV completes pairing."
+        )
+
+    parsed = polo_pb2.OuterMessage()
+    parsed.ParseFromString(bytes.fromhex(secret_ack_hex))
+    if not parsed.HasField("secret_ack") or parsed.status != polo_pb2.OuterMessage.STATUS_OK:
+        raise SystemExit(f"secret_ack capture is not a STATUS_OK SecretAck: {secret_ack_hex}")
+
+    server_cert_pem = (FIXTURES / "server_cert.pem").read_bytes()
+    server_cert_der = x509.load_pem_x509_certificate(server_cert_pem).public_bytes(
+        encoding=serialization.Encoding.DER
+    )
+
+    # Outbound `secret` frames, built by the reference message builder, so the
+    # Dart side can prove its frame is byte-identical rather than merely
+    # parseable. The code is derived the way the TV derives it: the first byte of
+    # the digest becomes the first two hex symbols.
+    client_cert_pem = (FIXTURES / "client_cert.pem").read_bytes()
+    secret_requests = []
+    for tail in ("B2C3", "1A2B"):
+        probe_digest = reference_pairing_secret(client_cert_pem, server_cert_der, f"00{tail}")
+        code = f"{probe_digest[0]:02X}{tail}"
+        digest = reference_pairing_secret(client_cert_pem, server_cert_der, code)
+        assert digest[0] == int(code[:2], 16), code
+        payload = outer(secret=polo_pb2.Secret(secret=digest)).SerializeToString()
+        secret_requests.append(
+            {
+                "code": code,
+                "secret_hex": digest.hex(),
+                "message_hex": payload.hex(),
+                "frame_hex": frame(payload).hex(),
+            }
+        )
 
     return {
         "_source": "androidtvremote2 v0.3.2 pairing.py::_handle_message (server side)",
         "captured_from_device": "B860H V5.0, 192.168.1.2:6467, TLS1.3 mutual auth",
+        "server_cert_der_hex": server_cert_der.hex(),
         "normal": {"server_frames_hex": [f.hex() for f in normal]},
+        "secret_requests": secret_requests,
+        "secret_ack": {
+            "server_frames_hex": [secret_ack_hex],
+            "note": secret_ack_source,
+        },
         "server_error": {
-            "server_frames_hex": [error.SerializeToString().hex()],
+            "server_frames_hex": [server_error.SerializeToString().hex()],
             "status": "STATUS_ERROR",
+        },
+        "bad_secret": {
+            "server_frames_hex": [bad_secret.SerializeToString().hex()],
+            "status": "STATUS_BAD_SECRET",
         },
     }
 
