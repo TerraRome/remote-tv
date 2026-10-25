@@ -21,7 +21,8 @@ mixin _$AutoConnectState {
   TResult when<TResult extends Object?>({
     required TResult Function() noSavedTv,
     required TResult Function(String tvName) connecting,
-    required TResult Function(String tvId, String tvName) ready,
+    required TResult Function(String tvId, String tvName, String host, int port)
+    ready,
     required TResult Function(String tvName) rediscovering,
     required TResult Function(String tvName, int attempt, int maxAttempts)
     reconnecting,
@@ -33,7 +34,7 @@ mixin _$AutoConnectState {
   TResult? whenOrNull<TResult extends Object?>({
     TResult? Function()? noSavedTv,
     TResult? Function(String tvName)? connecting,
-    TResult? Function(String tvId, String tvName)? ready,
+    TResult? Function(String tvId, String tvName, String host, int port)? ready,
     TResult? Function(String tvName)? rediscovering,
     TResult? Function(String tvName, int attempt, int maxAttempts)?
     reconnecting,
@@ -45,7 +46,7 @@ mixin _$AutoConnectState {
   TResult maybeWhen<TResult extends Object?>({
     TResult Function()? noSavedTv,
     TResult Function(String tvName)? connecting,
-    TResult Function(String tvId, String tvName)? ready,
+    TResult Function(String tvId, String tvName, String host, int port)? ready,
     TResult Function(String tvName)? rediscovering,
     TResult Function(String tvName, int attempt, int maxAttempts)? reconnecting,
     TResult Function(String tvId, String tvName, String reason)?
@@ -154,7 +155,8 @@ class _$AutoConnectNoSavedTvImpl implements AutoConnectNoSavedTv {
   TResult when<TResult extends Object?>({
     required TResult Function() noSavedTv,
     required TResult Function(String tvName) connecting,
-    required TResult Function(String tvId, String tvName) ready,
+    required TResult Function(String tvId, String tvName, String host, int port)
+    ready,
     required TResult Function(String tvName) rediscovering,
     required TResult Function(String tvName, int attempt, int maxAttempts)
     reconnecting,
@@ -170,7 +172,7 @@ class _$AutoConnectNoSavedTvImpl implements AutoConnectNoSavedTv {
   TResult? whenOrNull<TResult extends Object?>({
     TResult? Function()? noSavedTv,
     TResult? Function(String tvName)? connecting,
-    TResult? Function(String tvId, String tvName)? ready,
+    TResult? Function(String tvId, String tvName, String host, int port)? ready,
     TResult? Function(String tvName)? rediscovering,
     TResult? Function(String tvName, int attempt, int maxAttempts)?
     reconnecting,
@@ -186,7 +188,7 @@ class _$AutoConnectNoSavedTvImpl implements AutoConnectNoSavedTv {
   TResult maybeWhen<TResult extends Object?>({
     TResult Function()? noSavedTv,
     TResult Function(String tvName)? connecting,
-    TResult Function(String tvId, String tvName)? ready,
+    TResult Function(String tvId, String tvName, String host, int port)? ready,
     TResult Function(String tvName)? rediscovering,
     TResult Function(String tvName, int attempt, int maxAttempts)? reconnecting,
     TResult Function(String tvId, String tvName, String reason)?
@@ -327,7 +329,8 @@ class _$AutoConnectConnectingImpl implements AutoConnectConnecting {
   TResult when<TResult extends Object?>({
     required TResult Function() noSavedTv,
     required TResult Function(String tvName) connecting,
-    required TResult Function(String tvId, String tvName) ready,
+    required TResult Function(String tvId, String tvName, String host, int port)
+    ready,
     required TResult Function(String tvName) rediscovering,
     required TResult Function(String tvName, int attempt, int maxAttempts)
     reconnecting,
@@ -343,7 +346,7 @@ class _$AutoConnectConnectingImpl implements AutoConnectConnecting {
   TResult? whenOrNull<TResult extends Object?>({
     TResult? Function()? noSavedTv,
     TResult? Function(String tvName)? connecting,
-    TResult? Function(String tvId, String tvName)? ready,
+    TResult? Function(String tvId, String tvName, String host, int port)? ready,
     TResult? Function(String tvName)? rediscovering,
     TResult? Function(String tvName, int attempt, int maxAttempts)?
     reconnecting,
@@ -359,7 +362,7 @@ class _$AutoConnectConnectingImpl implements AutoConnectConnecting {
   TResult maybeWhen<TResult extends Object?>({
     TResult Function()? noSavedTv,
     TResult Function(String tvName)? connecting,
-    TResult Function(String tvId, String tvName)? ready,
+    TResult Function(String tvId, String tvName, String host, int port)? ready,
     TResult Function(String tvName)? rediscovering,
     TResult Function(String tvName, int attempt, int maxAttempts)? reconnecting,
     TResult Function(String tvId, String tvName, String reason)?
@@ -440,7 +443,7 @@ abstract class _$$AutoConnectReadyImplCopyWith<$Res> {
     $Res Function(_$AutoConnectReadyImpl) then,
   ) = __$$AutoConnectReadyImplCopyWithImpl<$Res>;
   @useResult
-  $Res call({String tvId, String tvName});
+  $Res call({String tvId, String tvName, String host, int port});
 }
 
 /// @nodoc
@@ -456,7 +459,12 @@ class __$$AutoConnectReadyImplCopyWithImpl<$Res>
   /// with the given fields replaced by the non-null parameter values.
   @pragma('vm:prefer-inline')
   @override
-  $Res call({Object? tvId = null, Object? tvName = null}) {
+  $Res call({
+    Object? tvId = null,
+    Object? tvName = null,
+    Object? host = null,
+    Object? port = null,
+  }) {
     return _then(
       _$AutoConnectReadyImpl(
         tvId: null == tvId
@@ -467,6 +475,14 @@ class __$$AutoConnectReadyImplCopyWithImpl<$Res>
             ? _value.tvName
             : tvName // ignore: cast_nullable_to_non_nullable
                   as String,
+        host: null == host
+            ? _value.host
+            : host // ignore: cast_nullable_to_non_nullable
+                  as String,
+        port: null == port
+            ? _value.port
+            : port // ignore: cast_nullable_to_non_nullable
+                  as int,
       ),
     );
   }
@@ -475,16 +491,28 @@ class __$$AutoConnectReadyImplCopyWithImpl<$Res>
 /// @nodoc
 
 class _$AutoConnectReadyImpl implements AutoConnectReady {
-  const _$AutoConnectReadyImpl({required this.tvId, required this.tvName});
+  const _$AutoConnectReadyImpl({
+    required this.tvId,
+    required this.tvName,
+    required this.host,
+    required this.port,
+  });
 
   @override
   final String tvId;
   @override
   final String tvName;
 
+  /// Address the connection was actually established on. The remote screen
+  /// needs it: without a host it would try to connect to an empty string.
+  @override
+  final String host;
+  @override
+  final int port;
+
   @override
   String toString() {
-    return 'AutoConnectState.ready(tvId: $tvId, tvName: $tvName)';
+    return 'AutoConnectState.ready(tvId: $tvId, tvName: $tvName, host: $host, port: $port)';
   }
 
   @override
@@ -493,11 +521,13 @@ class _$AutoConnectReadyImpl implements AutoConnectReady {
         (other.runtimeType == runtimeType &&
             other is _$AutoConnectReadyImpl &&
             (identical(other.tvId, tvId) || other.tvId == tvId) &&
-            (identical(other.tvName, tvName) || other.tvName == tvName));
+            (identical(other.tvName, tvName) || other.tvName == tvName) &&
+            (identical(other.host, host) || other.host == host) &&
+            (identical(other.port, port) || other.port == port));
   }
 
   @override
-  int get hashCode => Object.hash(runtimeType, tvId, tvName);
+  int get hashCode => Object.hash(runtimeType, tvId, tvName, host, port);
 
   /// Create a copy of AutoConnectState
   /// with the given fields replaced by the non-null parameter values.
@@ -515,7 +545,8 @@ class _$AutoConnectReadyImpl implements AutoConnectReady {
   TResult when<TResult extends Object?>({
     required TResult Function() noSavedTv,
     required TResult Function(String tvName) connecting,
-    required TResult Function(String tvId, String tvName) ready,
+    required TResult Function(String tvId, String tvName, String host, int port)
+    ready,
     required TResult Function(String tvName) rediscovering,
     required TResult Function(String tvName, int attempt, int maxAttempts)
     reconnecting,
@@ -523,7 +554,7 @@ class _$AutoConnectReadyImpl implements AutoConnectReady {
     pairingRequired,
     required TResult Function(String reason, bool tvNotFound) failed,
   }) {
-    return ready(tvId, tvName);
+    return ready(tvId, tvName, host, port);
   }
 
   @override
@@ -531,7 +562,7 @@ class _$AutoConnectReadyImpl implements AutoConnectReady {
   TResult? whenOrNull<TResult extends Object?>({
     TResult? Function()? noSavedTv,
     TResult? Function(String tvName)? connecting,
-    TResult? Function(String tvId, String tvName)? ready,
+    TResult? Function(String tvId, String tvName, String host, int port)? ready,
     TResult? Function(String tvName)? rediscovering,
     TResult? Function(String tvName, int attempt, int maxAttempts)?
     reconnecting,
@@ -539,7 +570,7 @@ class _$AutoConnectReadyImpl implements AutoConnectReady {
     pairingRequired,
     TResult? Function(String reason, bool tvNotFound)? failed,
   }) {
-    return ready?.call(tvId, tvName);
+    return ready?.call(tvId, tvName, host, port);
   }
 
   @override
@@ -547,7 +578,7 @@ class _$AutoConnectReadyImpl implements AutoConnectReady {
   TResult maybeWhen<TResult extends Object?>({
     TResult Function()? noSavedTv,
     TResult Function(String tvName)? connecting,
-    TResult Function(String tvId, String tvName)? ready,
+    TResult Function(String tvId, String tvName, String host, int port)? ready,
     TResult Function(String tvName)? rediscovering,
     TResult Function(String tvName, int attempt, int maxAttempts)? reconnecting,
     TResult Function(String tvId, String tvName, String reason)?
@@ -556,7 +587,7 @@ class _$AutoConnectReadyImpl implements AutoConnectReady {
     required TResult orElse(),
   }) {
     if (ready != null) {
-      return ready(tvId, tvName);
+      return ready(tvId, tvName, host, port);
     }
     return orElse();
   }
@@ -612,10 +643,17 @@ abstract class AutoConnectReady implements AutoConnectState {
   const factory AutoConnectReady({
     required final String tvId,
     required final String tvName,
+    required final String host,
+    required final int port,
   }) = _$AutoConnectReadyImpl;
 
   String get tvId;
   String get tvName;
+
+  /// Address the connection was actually established on. The remote screen
+  /// needs it: without a host it would try to connect to an empty string.
+  String get host;
+  int get port;
 
   /// Create a copy of AutoConnectState
   /// with the given fields replaced by the non-null parameter values.
@@ -699,7 +737,8 @@ class _$AutoConnectRediscoveringImpl implements AutoConnectRediscovering {
   TResult when<TResult extends Object?>({
     required TResult Function() noSavedTv,
     required TResult Function(String tvName) connecting,
-    required TResult Function(String tvId, String tvName) ready,
+    required TResult Function(String tvId, String tvName, String host, int port)
+    ready,
     required TResult Function(String tvName) rediscovering,
     required TResult Function(String tvName, int attempt, int maxAttempts)
     reconnecting,
@@ -715,7 +754,7 @@ class _$AutoConnectRediscoveringImpl implements AutoConnectRediscovering {
   TResult? whenOrNull<TResult extends Object?>({
     TResult? Function()? noSavedTv,
     TResult? Function(String tvName)? connecting,
-    TResult? Function(String tvId, String tvName)? ready,
+    TResult? Function(String tvId, String tvName, String host, int port)? ready,
     TResult? Function(String tvName)? rediscovering,
     TResult? Function(String tvName, int attempt, int maxAttempts)?
     reconnecting,
@@ -731,7 +770,7 @@ class _$AutoConnectRediscoveringImpl implements AutoConnectRediscovering {
   TResult maybeWhen<TResult extends Object?>({
     TResult Function()? noSavedTv,
     TResult Function(String tvName)? connecting,
-    TResult Function(String tvId, String tvName)? ready,
+    TResult Function(String tvId, String tvName, String host, int port)? ready,
     TResult Function(String tvName)? rediscovering,
     TResult Function(String tvName, int attempt, int maxAttempts)? reconnecting,
     TResult Function(String tvId, String tvName, String reason)?
@@ -903,7 +942,8 @@ class _$AutoConnectReconnectingImpl implements AutoConnectReconnecting {
   TResult when<TResult extends Object?>({
     required TResult Function() noSavedTv,
     required TResult Function(String tvName) connecting,
-    required TResult Function(String tvId, String tvName) ready,
+    required TResult Function(String tvId, String tvName, String host, int port)
+    ready,
     required TResult Function(String tvName) rediscovering,
     required TResult Function(String tvName, int attempt, int maxAttempts)
     reconnecting,
@@ -919,7 +959,7 @@ class _$AutoConnectReconnectingImpl implements AutoConnectReconnecting {
   TResult? whenOrNull<TResult extends Object?>({
     TResult? Function()? noSavedTv,
     TResult? Function(String tvName)? connecting,
-    TResult? Function(String tvId, String tvName)? ready,
+    TResult? Function(String tvId, String tvName, String host, int port)? ready,
     TResult? Function(String tvName)? rediscovering,
     TResult? Function(String tvName, int attempt, int maxAttempts)?
     reconnecting,
@@ -935,7 +975,7 @@ class _$AutoConnectReconnectingImpl implements AutoConnectReconnecting {
   TResult maybeWhen<TResult extends Object?>({
     TResult Function()? noSavedTv,
     TResult Function(String tvName)? connecting,
-    TResult Function(String tvId, String tvName)? ready,
+    TResult Function(String tvId, String tvName, String host, int port)? ready,
     TResult Function(String tvName)? rediscovering,
     TResult Function(String tvName, int attempt, int maxAttempts)? reconnecting,
     TResult Function(String tvId, String tvName, String reason)?
@@ -1112,7 +1152,8 @@ class _$AutoConnectPairingRequiredImpl implements AutoConnectPairingRequired {
   TResult when<TResult extends Object?>({
     required TResult Function() noSavedTv,
     required TResult Function(String tvName) connecting,
-    required TResult Function(String tvId, String tvName) ready,
+    required TResult Function(String tvId, String tvName, String host, int port)
+    ready,
     required TResult Function(String tvName) rediscovering,
     required TResult Function(String tvName, int attempt, int maxAttempts)
     reconnecting,
@@ -1128,7 +1169,7 @@ class _$AutoConnectPairingRequiredImpl implements AutoConnectPairingRequired {
   TResult? whenOrNull<TResult extends Object?>({
     TResult? Function()? noSavedTv,
     TResult? Function(String tvName)? connecting,
-    TResult? Function(String tvId, String tvName)? ready,
+    TResult? Function(String tvId, String tvName, String host, int port)? ready,
     TResult? Function(String tvName)? rediscovering,
     TResult? Function(String tvName, int attempt, int maxAttempts)?
     reconnecting,
@@ -1144,7 +1185,7 @@ class _$AutoConnectPairingRequiredImpl implements AutoConnectPairingRequired {
   TResult maybeWhen<TResult extends Object?>({
     TResult Function()? noSavedTv,
     TResult Function(String tvName)? connecting,
-    TResult Function(String tvId, String tvName)? ready,
+    TResult Function(String tvId, String tvName, String host, int port)? ready,
     TResult Function(String tvName)? rediscovering,
     TResult Function(String tvName, int attempt, int maxAttempts)? reconnecting,
     TResult Function(String tvId, String tvName, String reason)?
@@ -1309,7 +1350,8 @@ class _$AutoConnectFailedImpl implements AutoConnectFailed {
   TResult when<TResult extends Object?>({
     required TResult Function() noSavedTv,
     required TResult Function(String tvName) connecting,
-    required TResult Function(String tvId, String tvName) ready,
+    required TResult Function(String tvId, String tvName, String host, int port)
+    ready,
     required TResult Function(String tvName) rediscovering,
     required TResult Function(String tvName, int attempt, int maxAttempts)
     reconnecting,
@@ -1325,7 +1367,7 @@ class _$AutoConnectFailedImpl implements AutoConnectFailed {
   TResult? whenOrNull<TResult extends Object?>({
     TResult? Function()? noSavedTv,
     TResult? Function(String tvName)? connecting,
-    TResult? Function(String tvId, String tvName)? ready,
+    TResult? Function(String tvId, String tvName, String host, int port)? ready,
     TResult? Function(String tvName)? rediscovering,
     TResult? Function(String tvName, int attempt, int maxAttempts)?
     reconnecting,
@@ -1341,7 +1383,7 @@ class _$AutoConnectFailedImpl implements AutoConnectFailed {
   TResult maybeWhen<TResult extends Object?>({
     TResult Function()? noSavedTv,
     TResult Function(String tvName)? connecting,
-    TResult Function(String tvId, String tvName)? ready,
+    TResult Function(String tvId, String tvName, String host, int port)? ready,
     TResult Function(String tvName)? rediscovering,
     TResult Function(String tvName, int attempt, int maxAttempts)? reconnecting,
     TResult Function(String tvId, String tvName, String reason)?

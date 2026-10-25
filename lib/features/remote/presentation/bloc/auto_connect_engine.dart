@@ -88,7 +88,14 @@ final class AutoConnectEngine {
 
     try {
       await _connector(saved.host);
-      _emit(AutoConnectState.ready(tvId: saved.id, tvName: saved.name));
+      _emit(
+        AutoConnectState.ready(
+          tvId: saved.id,
+          tvName: saved.name,
+          host: saved.host,
+          port: saved.port,
+        ),
+      );
       return;
     } on DriverPairingRequiredException catch (error) {
       // Identity rejected: retrying or rescanning cannot help.
@@ -139,7 +146,14 @@ final class AutoConnectEngine {
 
     try {
       await _connector(newHost);
-      _emit(AutoConnectState.ready(tvId: saved.id, tvName: saved.name));
+      _emit(
+        AutoConnectState.ready(
+          tvId: saved.id,
+          tvName: saved.name,
+          host: newHost,
+          port: saved.port,
+        ),
+      );
     } on DriverPairingRequiredException catch (error) {
       _emit(
         AutoConnectState.pairingRequired(
@@ -203,7 +217,14 @@ final class AutoConnectEngine {
 
       try {
         await _connector(saved.host);
-        _emit(AutoConnectState.ready(tvId: saved.id, tvName: saved.name));
+        _emit(
+          AutoConnectState.ready(
+            tvId: saved.id,
+            tvName: saved.name,
+            host: saved.host,
+            port: saved.port,
+          ),
+        );
         return true;
       } on DriverPairingRequiredException catch (error) {
         _emit(

@@ -34,6 +34,14 @@ final class AutoConnectBloc extends Cubit<AutoConnectState> {
     await _engine.onResumed();
   }
 
+  /// A pairing flow just succeeded. Forget any previous state (including
+  /// `pairingRequired`) and connect with the certificate that was just stored,
+  /// so the user lands on the remote instead of being sent back to discovery.
+  Future<void> onPairingCompleted() async {
+    AppLogger.i('[auto] pairing completed; reconnecting');
+    await _engine.start();
+  }
+
   /// The app came back to the foreground, or the network changed.
   Future<void> onResumed() async {
     AppLogger.d('[auto] resumed');

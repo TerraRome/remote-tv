@@ -32,6 +32,10 @@ final class SecureTlsTransport implements AndroidTvTransport {
   SecureSocket? _socket;
   StreamSubscription<Uint8List>? _subscription;
   final _messageController = StreamController<Uint8List>.broadcast();
+
+  /// Only set by [dispose]. A plain [disconnect] leaves the stream open so the
+  /// transport can be reconnected; closing it there would make the next
+  /// `_messageController.add` throw "Cannot add new event after close".
   bool _disposed = false;
 
   @override
@@ -92,7 +96,13 @@ final class SecureTlsTransport implements AndroidTvTransport {
       onDone: () {
         AppLogger.d('[TLS] peer closed the connection');
         _socket = null;
-        if (!_messageController.isClosed) _messageController.close();
+        // Do NOT close _messageController: the owner may reconnect this
+        // transport, and a closed controller cannot be added to again.
+        if (!_messageController.isClosed) {
+          _messageController.addError(
+            const DriverConnectionException('Connection closed by the TV'),
+          );
+        }
       },
       cancelOnError: false,
     );

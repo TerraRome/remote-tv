@@ -94,15 +94,16 @@ final class _BootGateState extends State<_BootGate> {
           case AutoConnectNoSavedTv():
             _navigated = true;
             context.go('/discovery');
-          case AutoConnectReady(:final tvId, :final tvName):
+          case AutoConnectReady(:final tvId, :final tvName, :final host, :final port):
             _navigated = true;
             context.go(
               '/remote/$tvId',
+              // A real address: the remote screen reconnects with it.
               extra: TvDevice(
                 id: tvId,
                 name: tvName,
-                ipAddress: '',
-                port: 6466,
+                ipAddress: host,
+                port: port,
                 deviceType: 'android_tv',
               ),
             );

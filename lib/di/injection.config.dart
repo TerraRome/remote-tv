@@ -170,7 +170,7 @@ extension GetItInjectableX on _i174.GetIt {
     gh.factory<_i331.DiscoverTvs>(
       () => _i331.DiscoverTvs(gh<_i742.DiscoveryRepository>()),
     );
-    gh.lazySingleton<_i976.RemoteBloc>(
+    gh.factory<_i976.RemoteBloc>(
       () => remoteBlocModule.remoteBloc(
         gh<_i718.RemoteRepository>(),
         gh<_i1057.ForgetTv>(),
@@ -188,7 +188,7 @@ extension GetItInjectableX on _i174.GetIt {
     );
     gh.lazySingleton<_i511.AutoConnectEngine>(
       () => autoConnectModule.autoConnectEngine(
-        gh<_i360.HiveSavedTvGateway>(),
+        gh<_i511.SavedTvGateway>(),
         gh<_i360.AutoConnectConnector>(),
         gh<_i360.MdnsHostResolver>(),
       ),

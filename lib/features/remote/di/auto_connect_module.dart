@@ -11,7 +11,9 @@ import '../presentation/bloc/auto_connect_engine.dart';
 abstract class AutoConnectModule {
   @lazySingleton
   AutoConnectEngine autoConnectEngine(
-    HiveSavedTvGateway gateway,
+    // Take the interface: HiveSavedTvGateway is registered *as* SavedTvGateway,
+    // so asking for the concrete class would fail to resolve at runtime.
+    SavedTvGateway gateway,
     AutoConnectConnector connector,
     MdnsHostResolver resolver,
   ) => AutoConnectEngine(

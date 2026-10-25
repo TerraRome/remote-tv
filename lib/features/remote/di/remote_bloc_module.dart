@@ -8,9 +8,14 @@ import '../presentation/bloc/remote_bloc.dart';
 ///
 /// `RemoteBloc` takes a function rather than the [ForgetTv] object so it can be
 /// constructed in widget tests without Hive or secure storage.
+///
+/// **Must be a factory, not a singleton.** `BlocProvider` closes the bloc it
+/// creates when the remote page is disposed; handing out a cached instance would
+/// mean the next visit gets a closed bloc and every `add()` throws
+/// "Cannot add new event after close".
 @module
 abstract class RemoteBlocModule {
-  @lazySingleton
+  @injectable
   RemoteBloc remoteBloc(RemoteRepository repository, ForgetTv forgetTv) =>
       RemoteBloc(repository, (deviceId) => forgetTv(deviceId));
 }

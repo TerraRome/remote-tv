@@ -20,6 +20,11 @@ sealed class AutoConnectState with _$AutoConnectState {
   const factory AutoConnectState.ready({
     required String tvId,
     required String tvName,
+
+    /// Address the connection was actually established on. The remote screen
+    /// needs it: without a host it would try to connect to an empty string.
+    required String host,
+    required int port,
   }) = AutoConnectReady;
 
   /// The stored address failed; scanning mDNS for the same identity.
