@@ -195,3 +195,76 @@ is easy to confuse with `TV Ruang Tamu`.
 | 5555 ADB | closed | closed |
 | 8009 Cast | open | open |
 | pairing dialog | **never appears** (control test) | to be determined |
+
+## Outcome for Mi TV
+
+**Python control: success.** With a fresh certificate and `client_name`
+`remote-tv`, the reference library completed the whole flow on the first attempt:
+
+```
+Sending:  pairing_request { service_name: "atvremote" client_name: "remote-tv" }
+Received: pairing_request_ack { }
+Sending:  options { input_encodings { [HEX,6] } preferred_role: ROLE_TYPE_INPUT }
+Received: options { output_encodings { [HEX,6] } preferred_role: ROLE_TYPE_INPUT }
+Sending:  configuration { encoding { [HEX,6] } client_role: ROLE_TYPE_INPUT }
+Received: configuration_ack { }
+-- dialog appeared on screen, code 81034F read by the operator --
+Sending:  secret { secret: 813cf78de83a14956667ecf6c9d6aedda1a4b9381b1e9e8d92527e5832e68e29 }
+Received: secret_ack { secret: 813cf78de83a14956667ecf6c9d6aedda1a4b9381b1e9e8d92527e5832e68e29 }
+PAIRING SUKSES
+Connected to ('192.168.1.5', 6466)
+Received: remote_start { started: true }
+Sending:  remote_key_inject { key_code: KEYCODE_HOME direction: SHORT }
+is_on=True current_app=com.mitv.tvhome.atv
+RESULT: pairing=OK connect=OK key=OK
+```
+
+| question | answer |
+|---|---|
+| Did the TV show a pairing dialog? | **Yes** |
+| Did pairing succeed? | **Yes** |
+| Did the HOME button work? | **Yes** — `current_app` became `com.mitv.tvhome.atv` |
+
+The secret was recomputed independently from the certificate pair and matched the
+value the library logged, byte for byte.
+
+### Discovery: `secret_ack` echoes the secret
+
+The real frame is **not** an empty `SecretAck`:
+
+```
+080210c801ca02220a20eff0c787da228ffa2848d36e287e2e27793afe43b11d6554e88e63c2dd5ec203
+                ^^^^^^  ^^^^ ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+                field41  len  the 32-byte secret we sent, echoed back
+```
+
+The earlier placeholder (`…ca02020a00`, zero-length secret) was wrong about the
+message shape. It has been replaced with this verbatim capture, and
+`test/pairing_session_test.dart` now asserts that the ack carries a 32-byte
+secret.
+
+### Dart probe: success
+
+Same flow through our own implementation, with a persistent certificate in
+`tool/.probe_cert/` and a code read from `/tmp/code.txt`:
+
+```
+[pair] -> pairing_request (v2, STATUS_OK, 29B)
+[pair] <- pairing_request_ack (v2, STATUS_OK)
+[pair] -> options (v2, STATUS_OK, 16B)
+[pair] <- options (v2, STATUS_OK)
+[pair] -> configuration (v2, STATUS_OK, 16B)
+[pair] <- configuration_ack (v2, STATUS_OK)
+[pair] -> secret (v2, STATUS_OK, 42B)
+[pair] <- secret_ack (v2, STATUS_OK)
+[pair] secret accepted; pairing complete
+stage: paired
+cert TV tersimpan: tool/.probe_cert/server_cert.pem
+```
+
+### Verdict
+
+The Dart implementation is correct. The B860H's failure is that box's firmware
+limitation (conclusion B above); the Mi TV pairs, connects and accepts key
+injection with the same code. **The Android TV Remote v2 path is viable — on the
+Mi TV, not on the B860H.**
