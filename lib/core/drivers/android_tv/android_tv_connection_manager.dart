@@ -4,6 +4,7 @@ import 'package:injectable/injectable.dart';
 
 import '../../constants/android_tv_constants.dart';
 import '../../enums/connection_state.dart';
+import '../../enums/remote_command.dart';
 import '../../logger/app_logger.dart';
 import '../driver_exception.dart';
 import '../models/driver_connection.dart';
@@ -237,16 +238,25 @@ class AndroidTvConnectionManager {
     _connectionStateController.add(TvConnectionState.disconnected);
   }
 
-  /// Send a key event.
+  /// Send one key press to the connected TV.
   ///
-  /// Not implemented yet: `remote.RemoteMessage` key injection lands in T6.
+  /// [action] is kept for the [TvDriver] signature; the protocol only models a
+  /// single tap (`direction = SHORT`), so it is ignored.
   Future<void> sendKeyEvent(int keyCode, {int action = 0}) async {
-    if (!isConnected) {
+    final remote = _remote;
+    if (remote == null || !isConnected) {
       throw DriverConnectionException('Not connected to device');
     }
-    throw const DriverNotImplementedException(
-      'Android TV key injection is not implemented yet (T6)',
-    );
+    await remote.sendKeyCode(keyCode);
+  }
+
+  /// Send one key press, by logical command.
+  Future<void> sendKey(RemoteCommand command) async {
+    final remote = _remote;
+    if (remote == null || !isConnected) {
+      throw DriverConnectionException('Not connected to device');
+    }
+    await remote.sendKey(command);
   }
 
   /// Clean up.

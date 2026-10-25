@@ -1,0 +1,111 @@
+{
+  "_source": "androidtvremote2 v0.3.2 remote.py::send_key_command + remotemessage.proto",
+  "generator": "tool/gen_vectors.py",
+  "direction_short": 3,
+  "vectors": [
+    {
+      "command": "power",
+      "key_name": "KEYCODE_POWER",
+      "key_code": 26,
+      "direction": 3,
+      "message_hex": "5204081a1003",
+      "frame_hex": "065204081a1003"
+    },
+    {
+      "command": "volumeUp",
+      "key_name": "KEYCODE_VOLUME_UP",
+      "key_code": 24,
+      "direction": 3,
+      "message_hex": "520408181003",
+      "frame_hex": "06520408181003"
+    },
+    {
+      "command": "volumeDown",
+      "key_name": "KEYCODE_VOLUME_DOWN",
+      "key_code": 25,
+      "direction": 3,
+      "message_hex": "520408191003",
+      "frame_hex": "06520408191003"
+    },
+    {
+      "command": "mute",
+      "key_name": "KEYCODE_VOLUME_MUTE",
+      "key_code": 164,
+      "direction": 3,
+      "message_hex": "520508a4011003",
+      "frame_hex": "07520508a4011003"
+    },
+    {
+      "command": "channelUp",
+      "key_name": "KEYCODE_CHANNEL_UP",
+      "key_code": 166,
+      "direction": 3,
+      "message_hex": "520508a6011003",
+      "frame_hex": "07520508a6011003"
+    },
+    {
+      "command": "channelDown",
+      "key_name": "KEYCODE_CHANNEL_DOWN",
+      "key_code": 167,
+      "direction": 3,
+      "message_hex": "520508a7011003",
+      "frame_hex": "07520508a7011003"
+    },
+    {
+      "command": "up",
+      "key_name": "KEYCODE_DPAD_UP",
+      "key_code": 19,
+      "direction": 3,
+      "message_hex": "520408131003",
+      "frame_hex": "06520408131003"
+    },
+    {
+      "command": "down",
+      "key_name": "KEYCODE_DPAD_DOWN",
+      "key_code": 20,
+      "direction": 3,
+      "message_hex": "520408141003",
+      "frame_hex": "06520408141003"
+    },
+    {
+      "command": "left",
+      "key_name": "KEYCODE_DPAD_LEFT",
+      "key_code": 21,
+      "direction": 3,
+      "message_hex": "520408151003",
+      "frame_hex": "06520408151003"
+    },
+    {
+      "command": "right",
+      "key_name": "KEYCODE_DPAD_RIGHT",
+      "key_code": 22,
+      "direction": 3,
+      "message_hex": "520408161003",
+      "frame_hex": "06520408161003"
+    },
+    {
+      "command": "ok",
+      "key_name": "KEYCODE_DPAD_CENTER",
+      "key_code": 23,
+      "direction": 3,
+      "message_hex": "520408171003",
+      "frame_hex": "06520408171003"
+    },
+    {
+      "command": "back",
+      "key_name": "KEYCODE_BACK",
+      "key_code": 4,
+      "direction": 3,
+      "message_hex": "520408041003",
+      "frame_hex": "06520408041003"
+    },
+    {
+      "command": "home",
+      "key_name": "KEYCODE_HOME",
+      "key_code": 3,
+      "direction": 3,
+      "message_hex": "520408031003",
+      "frame_hex": "06520408031003"
+    }
+  ]
+}

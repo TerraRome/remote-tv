@@ -25,7 +25,7 @@ int remoteCommandToAndroidKeyCode(RemoteCommand command) {
     RemoteCommand.channelDown => 167, // KEYCODE_CHANNEL_DOWN
     RemoteCommand.fastForward => 90, // KEYCODE_MEDIA_FAST_FORWARD
     RemoteCommand.rewind => 89, // KEYCODE_MEDIA_REWIND
-    RemoteCommand.voice => 499, // KEYCODE_VOICE_ASSIST
+    RemoteCommand.voice => 231, // KEYCODE_VOICE_ASSIST
   };
 }
 

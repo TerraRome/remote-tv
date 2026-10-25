@@ -2,8 +2,10 @@ import 'dart:async';
 import 'dart:typed_data';
 
 import '../../../constants/android_tv_constants.dart';
+import '../../../enums/remote_command.dart';
 import '../../../logger/app_logger.dart';
 import '../../driver_exception.dart';
+import '../android_keycodes.dart';
 import '../protocol/android_tv_message_codec.dart';
 import '../protocol/generated/remotemessage.pb.dart';
 import '../transport/android_tv_transport.dart';
@@ -162,6 +164,34 @@ final class AndroidTvRemoteSession {
     _subscription = null;
     _waiter = null;
     await _transport.disconnect();
+  }
+
+  /// Send one key press.
+  ///
+  /// Mirrors `remote.py::send_key_command`: a single `remote_key_inject` with the
+  /// `RemoteKeyCode` and `direction = SHORT` (one tap, no long press). No reply
+  /// is expected from the TV.
+  ///
+  /// Throws [DriverConnectionException] unless the session is [ready]; silently
+  /// dropping a key press would look like a dead remote to the user.
+  Future<void> sendKey(RemoteCommand command) async {
+    await sendKeyCode(remoteCommandToAndroidKeyCode(command));
+  }
+
+  /// Send one key press by raw Android key code.
+  Future<void> sendKeyCode(int keyCode) async {
+    if (_stage != AndroidTvRemoteStage.ready) {
+      throw DriverConnectionException(
+        'Cannot send key $keyCode while the session is ${_stage.name}',
+      );
+    }
+    final message = RemoteMessage(
+      remoteKeyInject: RemoteKeyInject(
+        keyCode: RemoteKeyCode.valueOf(keyCode),
+        direction: RemoteDirection.SHORT,
+      ),
+    );
+    await _send(message);
   }
 
   // --- protocol ------------------------------------------------------------

@@ -36,6 +36,7 @@ FIXTURES = pathlib.Path(__file__).resolve().parents[1] / "test" / "fixtures"
 OUT = FIXTURES / "protocol_vectors.json"
 SECRET_OUT = FIXTURES / "pairing_secret_vectors.json"
 SESSION_OUT = FIXTURES / "pairing_session_vectors.json"
+KEY_OUT = FIXTURES / "key_vectors.json"
 
 PROTOCOL_VERSION = 2
 STATUS_OK = polo_pb2.OuterMessage.STATUS_OK
@@ -265,6 +266,65 @@ def build_pairing_session_vectors() -> dict:
     }
 
 
+
+# --- key injection (remote.py::send_key_command) ---------------------------
+
+# The 13 MVP buttons. Values are the RemoteKeyCode enum members, looked up by
+# name in the compiled protobuf so a typo fails here instead of on a TV.
+MVP_BUTTONS = [
+    ("power", "KEYCODE_POWER"),
+    ("volumeUp", "KEYCODE_VOLUME_UP"),
+    ("volumeDown", "KEYCODE_VOLUME_DOWN"),
+    ("mute", "KEYCODE_VOLUME_MUTE"),
+    ("channelUp", "KEYCODE_CHANNEL_UP"),
+    ("channelDown", "KEYCODE_CHANNEL_DOWN"),
+    ("up", "KEYCODE_DPAD_UP"),
+    ("down", "KEYCODE_DPAD_DOWN"),
+    ("left", "KEYCODE_DPAD_LEFT"),
+    ("right", "KEYCODE_DPAD_RIGHT"),
+    ("ok", "KEYCODE_DPAD_CENTER"),
+    ("back", "KEYCODE_BACK"),
+    ("home", "KEYCODE_HOME"),
+]
+
+
+def build_key_vectors() -> dict:
+    """One `remote_key_inject` frame per MVP button, built the reference way.
+
+    Verbatim from `remote.py::send_key_command`:
+
+        msg = RemoteMessage()
+        msg.remote_key_inject.key_code = RemoteKeyCode.Value("KEYCODE_...")
+        msg.remote_key_inject.direction = RemoteDirection.Value("SHORT")
+
+    `RemoteDirection.SHORT` is 3 in remotemessage.proto.
+    """
+    vectors = []
+    for command, key_name in MVP_BUTTONS:
+        key_code = remotemessage_pb2.RemoteKeyCode.Value(key_name)
+        msg = remotemessage_pb2.RemoteMessage()
+        msg.remote_key_inject.key_code = key_code
+        msg.remote_key_inject.direction = remotemessage_pb2.RemoteDirection.Value("SHORT")
+        payload = msg.SerializeToString()
+        vectors.append(
+            {
+                "command": command,
+                "key_name": key_name,
+                "key_code": key_code,
+                "direction": remotemessage_pb2.RemoteDirection.Value("SHORT"),
+                "message_hex": hexs(payload),
+                "frame_hex": hexs(frame(payload)),
+            }
+        )
+
+    return {
+        "_source": "androidtvremote2 v0.3.2 remote.py::send_key_command + remotemessage.proto",
+        "generator": "tool/gen_vectors.py",
+        "direction_short": remotemessage_pb2.RemoteDirection.Value("SHORT"),
+        "vectors": vectors,
+    }
+
+
 def hexs(data: bytes) -> str:
     return data.hex()
 
@@ -383,6 +443,10 @@ def main() -> int:
     session = build_pairing_session_vectors()
     SESSION_OUT.write_text(json.dumps(session, indent=2) + "\n")
     print(f"wrote {SESSION_OUT} (pairing session replay frames)")
+
+    keys = build_key_vectors()
+    KEY_OUT.write_text(json.dumps(keys, indent=2) + "\n")
+    print(f"wrote {KEY_OUT} ({len(keys['vectors'])} key vectors)")
     return 0
 
 
