@@ -16,6 +16,8 @@ import '../core/discovery/di/discovery_module.dart' as _i561;
 import '../core/discovery/discovery_provider.dart' as _i221;
 import '../core/discovery/discovery_registry.dart' as _i498;
 import '../core/discovery/discovery_service.dart' as _i418;
+import '../core/discovery/providers/manual/manual_discovery_provider.dart'
+    as _i60;
 import '../core/drivers/android_tv/android_tv_connection_manager.dart' as _i145;
 import '../core/drivers/android_tv/android_tv_driver.dart' as _i842;
 import '../core/drivers/android_tv/pairing/certificate_manager.dart' as _i881;
@@ -66,6 +68,9 @@ extension GetItInjectableX on _i174.GetIt {
     gh.factory<_i920.DriverDeviceMapper>(() => _i920.DriverDeviceMapper());
     gh.singleton<_i12.AndroidTvMessageCodec>(
       () => _i12.AndroidTvMessageCodec(),
+    );
+    gh.singleton<_i60.ManualDiscoveryProvider>(
+      () => discoveryModule.manualDiscoveryProvider,
     );
     gh.singleton<List<_i221.DiscoveryProvider>>(
       () => discoveryModule.providerList,
@@ -149,7 +154,11 @@ extension GetItInjectableX on _i174.GetIt {
       () => _i679.PairingBloc(gh<_i194.ConnectionRepository>()),
     );
     gh.factory<_i819.DiscoveryBloc>(
-      () => _i819.DiscoveryBloc(gh<_i637.WatchDiscoveredTvs>()),
+      () => _i819.DiscoveryBloc(
+        gh<_i637.WatchDiscoveredTvs>(),
+        gh<_i60.ManualDiscoveryProvider>(),
+        gh<_i920.DriverDeviceMapper>(),
+      ),
     );
     return this;
   }

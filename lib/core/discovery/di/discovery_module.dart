@@ -12,9 +12,14 @@ abstract class DiscoveryModule {
   @Named('mdns')
   DiscoveryProvider get mdnsProvider => MdnsDiscoveryProvider();
 
+  /// Concrete type, so the discovery bloc can build a device from a typed IP.
+  @singleton
+  ManualDiscoveryProvider get manualDiscoveryProvider =>
+      ManualDiscoveryProvider();
+
   @singleton
   @Named('manual')
-  DiscoveryProvider get manualProvider => ManualDiscoveryProvider();
+  DiscoveryProvider get manualProvider => manualDiscoveryProvider;
 
   @singleton
   List<DiscoveryProvider> get providerList => [mdnsProvider, manualProvider];

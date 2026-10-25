@@ -1,5 +1,6 @@
 package com.example.remote
 
+import android.net.wifi.WifiManager
 import android.os.Handler
 import android.os.Looper
 import io.flutter.embedding.android.FlutterActivity
@@ -21,6 +22,11 @@ class MainActivity : FlutterActivity() {
   @Volatile private var disconnecting = false
   private var eventSink: EventChannel.EventSink? = null
   private val handler = Handler(Looper.getMainLooper())
+
+  // Android's Wi-Fi stack drops inbound multicast packets for apps that do not
+  // hold a MulticastLock. Dart has no API for that, so the mDNS provider toggles
+  // it through the channel below; without it discovery is unreliable.
+  private var multicastLock: WifiManager.MulticastLock? = null
 
   private val trustAllCerts = arrayOf<TrustManager>(
     object : X509TrustManager {
@@ -51,6 +57,35 @@ class MainActivity : FlutterActivity() {
       }
     }
 
+    MethodChannel(messenger, "com.example.remote/multicast").setMethodCallHandler { call, result ->
+      when (call.method) {
+        "acquire" -> {
+          try {
+            if (multicastLock == null) {
+              val wifi = applicationContext.getSystemService(WIFI_SERVICE) as WifiManager
+              multicastLock = wifi.createMulticastLock("remote-tv-mdns").apply {
+                setReferenceCounted(false)
+                acquire()
+              }
+            }
+            result.success(true)
+          } catch (e: Exception) {
+            result.error("MULTICAST_ACQUIRE_FAILED", e.message ?: e.toString(), null)
+          }
+        }
+        "release" -> {
+          try {
+            multicastLock?.release()
+          } catch (_: Exception) {
+            // Already released; nothing to do.
+          }
+          multicastLock = null
+          result.success(true)
+        }
+        else -> result.notImplemented()
+      }
+    }
+
     EventChannel(messenger, "com.example.remote/tls_events").setStreamHandler(
         object : EventChannel.StreamHandler {
           override fun onListen(arguments: Any?, events: EventChannel.EventSink) {
@@ -62,6 +97,16 @@ class MainActivity : FlutterActivity() {
           }
         }
       )
+  }
+
+  override fun onDestroy() {
+    try {
+      multicastLock?.release()
+    } catch (_: Exception) {
+      // Already released.
+    }
+    multicastLock = null
+    super.onDestroy()
   }
 
   private fun connect(host: String, port: Int, result: MethodChannel.Result) {

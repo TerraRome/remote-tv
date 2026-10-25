@@ -1,22 +1,22 @@
 import 'dart:async';
-import 'package:flutter/foundation.dart';
+
 import 'package:multicast_dns/multicast_dns.dart';
 
+import '../../../constants/android_tv_constants.dart';
 import '../../../drivers/models/driver_device.dart';
+import '../../../logger/app_logger.dart';
 import '../../discovery_provider.dart';
 import '../../models/discovery_protocol.dart';
+import 'mdns_record_parser.dart';
+import 'multicast_lock.dart';
 
+/// Discovers Android TV / Google TV devices via mDNS.
+///
+/// Only `_androidtvremote2._tcp` is queried: that is the service the Android TV
+/// Remote v2 app on the device advertises (verified on a B860H STB, which
+/// resolves to `<host>.local.:6466` with TXT `bt=<bluetooth mac>`).
 class MdnsDiscoveryProvider implements DiscoveryProvider {
   MDnsClient? _client;
-
-  static const List<String> _serviceTypes = [
-    '_androidtvremote._tcp.local',
-    '_googlecast._tcp.local',
-    '_atv-remote._tcp.local',
-    '_mi-remote._tcp.local',
-    '_miio._tcp.local',
-    '_android-tv._tcp.local',
-  ];
 
   static const Duration _ptrTimeout = Duration(seconds: 5);
   static const Duration _resolveTimeout = Duration(seconds: 2);
@@ -35,177 +35,152 @@ class MdnsDiscoveryProvider implements DiscoveryProvider {
 
   @override
   Stream<DriverDevice> discover() async* {
-    debugPrint('[mDNS] discover() called');
+    await MulticastLock.acquire();
     try {
       _client = MDnsClient();
       await _client!.start();
-    } catch (e) {
-      debugPrint(
-        '[mDNS] start failed: $e (reusePort unsupported on this device)',
-      );
+    } catch (e, s) {
+      AppLogger.w('[mDNS] client start failed, discovery skipped', e, s);
       _client = null;
-      return; // yield nothing, discovery falls back to SSDP
+      await MulticastLock.release();
+      return;
     }
-    debugPrint('[mDNS] client started');
 
     final controller = StreamController<DriverDevice>();
     unawaited(_doDiscovery(controller));
 
-    await for (final device in controller.stream) {
-      debugPrint('[mDNS] yielding device: ${device.id} ${device.ipAddress}');
-      yield device;
-    }
+    yield* controller.stream;
 
     _client?.stop();
     _client = null;
-    debugPrint('[mDNS] discover() done');
+    await MulticastLock.release();
   }
 
   Future<void> _doDiscovery(StreamController<DriverDevice> controller) async {
     try {
-      final seen = <String>{};
-      for (final serviceType in _serviceTypes) {
-        debugPrint('[mDNS] querying PTR for $serviceType');
-        final ptrs = <PtrResourceRecord>[];
-        await for (final ptr
-            in _client!
-                .lookup<PtrResourceRecord>(
-                  ResourceRecordQuery.serverPointer(serviceType),
-                )
-                .timeout(_ptrTimeout, onTimeout: (sink) => sink.close())) {
-          ptrs.add(ptr);
-          debugPrint('[mDNS] PTR found: ${ptr.domainName}');
-        }
-        debugPrint('[mDNS] PTR results for $serviceType: ${ptrs.length}');
+      final client = _client;
+      if (client == null) return;
 
-        for (final ptr in ptrs) {
-          final device = await _resolveDevice(ptr, serviceType, seen);
-          if (device != null) {
-            debugPrint(
-              '[mDNS] resolved device: ${device.name} @ ${device.ipAddress}:${device.port}',
-            );
-            controller.add(device);
-          } else {
-            debugPrint(
-              '[mDNS] failed to resolve device for PTR: ${ptr.domainName}',
-            );
-          }
+      final ptrs = <PtrResourceRecord>[];
+      await for (final ptr
+          in client
+              .lookup<PtrResourceRecord>(
+                ResourceRecordQuery.serverPointer(androidTvMdnsServiceType),
+              )
+              .timeout(_ptrTimeout, onTimeout: (sink) => sink.close())) {
+        ptrs.add(ptr);
+      }
+      AppLogger.d('[mDNS] $androidTvMdnsServiceType → ${ptrs.length} PTR');
+
+      final seen = <String>{};
+      for (final ptr in ptrs) {
+        final device = await _resolveDevice(client, ptr, seen);
+        if (device != null) {
+          AppLogger.d(
+            '[mDNS] resolved ${device.name} @ ${device.ipAddress}:${device.port}',
+          );
+          controller.add(device);
         }
       }
     } on TimeoutException catch (e) {
-      debugPrint('[mDNS] TimeoutException: $e');
+      AppLogger.w('[mDNS] PTR query timed out', e);
     } catch (e, s) {
-      debugPrint('[mDNS] error: $e\n$s');
-      controller.addError(e);
+      AppLogger.e('[mDNS] discovery failed', e, s);
+      controller.addError(e, s);
     } finally {
       await controller.close();
     }
   }
 
   Future<DriverDevice?> _resolveDevice(
+    MDnsClient client,
     PtrResourceRecord ptr,
-    String serviceType,
     Set<String> seen,
   ) async {
     final serviceName = ptr.domainName;
     if (serviceName.isEmpty) return null;
 
-    String? target;
-    int? port;
-    final txtData = <String, String>{};
-
     try {
+      String? target;
+      int? port;
       await for (final srv
-          in _client!
+          in client
               .lookup<SrvResourceRecord>(
                 ResourceRecordQuery.service(serviceName),
               )
               .timeout(_resolveTimeout, onTimeout: (sink) => sink.close())) {
         target = srv.target;
         port = srv.port;
-        debugPrint('[mDNS] SRV: ${srv.target}:${srv.port}');
       }
-
-      if (target == null || port == null) {
-        debugPrint('[mDNS] no SRV record for $serviceName');
+      if (target == null) {
+        AppLogger.d('[mDNS] no SRV record for $serviceName');
         return null;
       }
 
+      final txtData = <String, String>{};
       await for (final txt
-          in _client!
+          in client
               .lookup<TxtResourceRecord>(ResourceRecordQuery.text(serviceName))
               .timeout(_resolveTimeout, onTimeout: (sink) => sink.close())) {
-        final raw = txt.text;
-        if (raw.isNotEmpty) {
-          for (final line in raw.split('\n')) {
-            final trimmed = line.trim();
-            if (trimmed.isEmpty) continue;
-            final eqIndex = trimmed.indexOf('=');
-            if (eqIndex > 0) {
-              final key = trimmed.substring(0, eqIndex).trim().toLowerCase();
-              final value = trimmed.substring(eqIndex + 1).trim();
-              txtData[key] = value;
-            }
-          }
-        }
+        txtData.addAll(parseTxtRecord(txt.text));
       }
 
-      String? ipAddress;
-      await for (final ip
-          in _client!
-              .lookup<IPAddressResourceRecord>(
-                ResourceRecordQuery.addressIPv4(target),
-              )
-              .timeout(_resolveTimeout, onTimeout: (sink) => sink.close())) {
-        ipAddress = ip.address.address;
-      }
-
+      var ipAddress = await _resolveAddress(
+        client,
+        ResourceRecordQuery.addressIPv4(target),
+      );
+      ipAddress ??= await _resolveAddress(
+        client,
+        ResourceRecordQuery.addressIPv6(target),
+      );
       if (ipAddress == null) {
-        debugPrint('[mDNS] no IPv4 for $target, trying IPv6');
-        await for (final ip
-            in _client!
-                .lookup<IPAddressResourceRecord>(
-                  ResourceRecordQuery.addressIPv6(target),
-                )
-                .timeout(_resolveTimeout, onTimeout: (sink) => sink.close())) {
-          ipAddress = ip.address.address;
-        }
-      }
-
-      if (ipAddress == null) {
-        debugPrint('[mDNS] no IP address resolved for $target');
+        AppLogger.d('[mDNS] no address for $target');
         return null;
       }
 
-      // Dedup by IP only (same TV can advertise on multiple ports)
-      if (seen.contains(ipAddress)) {
-        debugPrint('[mDNS] duplicate IP: $ipAddress');
-        return null;
-      }
-      seen.add(ipAddress);
+      // Dedup by IP: one TV can answer on several PTRs/ports.
+      if (!seen.add(ipAddress)) return null;
 
-      final name = serviceName.replaceFirst('.$serviceType', '');
-      final id = 'android-tv-${ipAddress.replaceAll('.', '-')}';
-      final modelName = txtData['model'] ?? name;
-      final manufacturer = txtData['manufacturer'] ?? 'Google';
-
+      final name = mdnsInstanceName(serviceName, androidTvMdnsServiceType);
       return DriverDevice(
-        id: id,
+        id: 'android-tv-${ipAddress.replaceAll('.', '-').replaceAll(':', '-')}',
         name: name,
         ipAddress: ipAddress,
-        port: port,
+        // The advertised port is 6466 (remote). Pairing uses 6467.
+        port: port ?? AndroidTvConstants.remotePort,
         deviceType: 'android_tv',
-        modelName: modelName,
-        manufacturer: manufacturer,
-        metadata: <String, String>{'service_name': serviceName, ...txtData},
+        // Only what the device actually advertised: the real TXT record of a
+        // B860H STB carries just `bt=<bluetooth mac>`, so model/manufacturer
+        // stay null rather than being guessed.
+        modelName: txtData['model'],
+        manufacturer: txtData['manufacturer'],
+        metadata: <String, String>{
+          'service_name': serviceName,
+          'pairing_port': '${AndroidTvConstants.pairingPort}',
+          ...txtData,
+        },
       );
     } on TimeoutException catch (e) {
-      debugPrint('[mDNS] resolve timeout for $serviceName: $e');
+      AppLogger.w('[mDNS] resolve timed out for $serviceName', e);
       return null;
-    } catch (e) {
-      debugPrint('[mDNS] resolve error for $serviceName: $e');
+    } catch (e, s) {
+      AppLogger.e('[mDNS] resolve failed for $serviceName', e, s);
       return null;
     }
+  }
+
+  Future<String?> _resolveAddress(
+    MDnsClient client,
+    ResourceRecordQuery query,
+  ) async {
+    String? address;
+    await for (final ip
+        in client
+            .lookup<IPAddressResourceRecord>(query)
+            .timeout(_resolveTimeout, onTimeout: (sink) => sink.close())) {
+      address = ip.address.address;
+    }
+    return address;
   }
 
   @override
