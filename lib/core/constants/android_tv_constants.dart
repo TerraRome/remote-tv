@@ -28,4 +28,15 @@ final class AndroidTvConstants {
   /// How long the user may sit on the code screen before the pairing session is
   /// considered dead and the flow has to restart.
   static const Duration pairingUserTimeout = Duration(minutes: 1);
+
+  /// `remote.py` waits 16 s of silence before dropping an idle connection; the
+  /// TV pings every 5 s. Keep a little slack above the ping interval.
+  static const Duration remoteKeepaliveTimeout = Duration(seconds: 20);
+
+  /// How long each stage of the 6466 handshake may take.
+  static const Duration remoteStageTimeout = Duration(seconds: 10);
+
+  /// Client identity the reference library sends in `remote_configure`.
+  static const String remoteClientPackage = 'atvremote';
+  static const String remoteClientVersion = '1.0.0';
 }

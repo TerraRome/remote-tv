@@ -21,16 +21,21 @@ final class ConnectionRepositoryImpl implements ConnectionRepository {
   @override
   Future<TvConnection> connect(TvDevice device) async {
     debugPrint('[ConnRepoImpl] connect device=${device.id}');
-    final session = await _datasource.pairDevice(device);
-    debugPrint('[ConnRepoImpl] connect OK sessionId=${session.sessionId}');
+    // Reconnect only. Pairing is a separate, explicit flow
+    // (startPairing/submitPin); this used to call pairDevice() and therefore
+    // re-paired on every connect.
+    final session = await _datasource.connectDevice(device);
+    debugPrint(
+      '[ConnRepoImpl] connect OK sessionToken=${session.sessionToken}',
+    );
 
     final connection = TvConnection(
       deviceId: device.id,
       driverId: 'android_tv',
       state: TvConnectionState.connected,
-      sessionToken: session.sessionId,
-      connectedAt: DateTime.now(),
-      lastActivityAt: DateTime.now(),
+      sessionToken: session.sessionToken,
+      connectedAt: session.connectedAt,
+      lastActivityAt: session.lastActivityAt,
     );
 
     await _connectionBox.put(device.id, connection);

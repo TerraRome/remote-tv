@@ -24,6 +24,13 @@ class DriverPairingException extends DriverException {
     : super(code: code ?? 'PAIRING_ERROR');
 }
 
+/// The TV refused our client identity, so the stored certificate is no longer
+/// valid for it and the user has to pair again.
+class DriverPairingRequiredException extends DriverException {
+  const DriverPairingRequiredException(super.message, {super.cause})
+    : super(code: 'PAIRING_REQUIRED');
+}
+
 class DriverCommandException extends DriverException {
   const DriverCommandException(super.message, {super.cause})
     : super(code: 'COMMAND_ERROR');

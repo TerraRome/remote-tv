@@ -11,8 +11,8 @@ import '../models/driver_device.dart';
 import '../models/driver_pairing_session.dart';
 import 'pairing/android_tv_pairing_session.dart';
 import 'pairing/certificate_manager.dart';
-import 'protocol/android_tv_protocol_handler.dart';
 import 'pairing/rsa_public_numbers.dart';
+import 'remote/android_tv_remote_session.dart';
 import 'transport/secure_tls_transport.dart';
 
 /// Manages the Android TV remote (v2) connections.
@@ -27,7 +27,7 @@ class AndroidTvConnectionManager {
 
   final CertificateManager _certificates;
 
-  AndroidTvProtocolHandler? _protocol;
+  AndroidTvRemoteSession? _remote;
   AndroidTvPairingSession? _pairingSession;
   DriverDevice? _pairingDevice;
 
@@ -41,11 +41,17 @@ class AndroidTvConnectionManager {
   Stream<TvConnectionState> get connectionState =>
       _connectionStateController.stream;
 
-  bool get isConnected => _protocol?.isConnected ?? false;
+  bool get isConnected =>
+      _remote?.stage == AndroidTvRemoteStage.ready && _connectedDevice != null;
 
   DriverDevice? get connectedDevice => _connectedDevice;
 
-  /// Connect to the device's remote-control port (6466).
+  /// Connect to the device's remote-control port (6466) using the certificates
+  /// stored at pairing time.
+  ///
+  /// Reconnects only: pairing is never attempted here. If the TV rejects our
+  /// client certificate, [DriverPairingRequiredException] is thrown and the
+  /// caller must run the pairing flow.
   Future<DriverConnection> connect(
     DriverDevice device, {
     int maxRetries = 3,
@@ -68,14 +74,24 @@ class AndroidTvConnectionManager {
       await disconnect();
     }
 
+    // A stored server certificate is what makes this a reconnect. Without it we
+    // have no proof this device was ever paired, so say so instead of silently
+    // doing a full pairing handshake.
+    if (!_certificates.isPaired(device.id) ||
+        _certificates.loadServerCertificate(device.id) == null) {
+      throw DriverPairingRequiredException(
+        'Device ${device.id} has no stored certificate; pair it first',
+      );
+    }
+
     _connectionStateController.add(TvConnectionState.connecting);
 
     for (int attempt = 0; attempt <= maxRetries; attempt++) {
       AppLogger.d('[AndroidTvConnMgr] connect attempt $attempt/$maxRetries');
       try {
-        final handler = await _newHandler(device);
-        await handler.connect(device.ipAddress, port);
-        _protocol = handler;
+        final session = await _newRemoteSession(device);
+        await session.start(host: device.ipAddress, port: port);
+        _remote = session;
         _connectedDevice = device;
         _connectedAt = DateTime.now();
         _connectionStateController.add(TvConnectionState.connected);
@@ -83,6 +99,10 @@ class AndroidTvConnectionManager {
           '[AndroidTvConnMgr] connected to ${device.ipAddress}:$port',
         );
         return _connectionFor(device);
+      } on DriverPairingRequiredException {
+        // Never retried: the identity is wrong, retrying cannot help.
+        _connectionStateController.add(TvConnectionState.failed);
+        rethrow;
       } on DriverException catch (e, s) {
         AppLogger.w(
           '[AndroidTvConnMgr] DriverException attempt $attempt',
@@ -207,11 +227,11 @@ class AndroidTvConnectionManager {
     // An in-flight pairing session holds its own socket; drop it too.
     await _closePairingSession();
     try {
-      await _protocol?.dispose();
+      await _remote?.close();
     } on DriverException catch (e, s) {
       AppLogger.e('[AndroidTvConnMgr] disconnect error', e, s);
     }
-    _protocol = null;
+    _remote = null;
     _connectedDevice = null;
     _connectedAt = null;
     _connectionStateController.add(TvConnectionState.disconnected);
@@ -257,7 +277,11 @@ class AndroidTvConnectionManager {
     );
   }
 
-  Future<AndroidTvProtocolHandler> _newHandler(DriverDevice device) async {
-    return AndroidTvProtocolHandler(transport: await _newTransport(device));
+  Future<AndroidTvRemoteSession> _newRemoteSession(DriverDevice device) async {
+    return AndroidTvRemoteSession(
+      transport: await _newTransport(device),
+      stageTimeout: AndroidTvConstants.remoteStageTimeout,
+      keepaliveTimeout: AndroidTvConstants.remoteKeepaliveTimeout,
+    );
   }
 }
