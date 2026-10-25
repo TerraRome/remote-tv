@@ -45,10 +45,7 @@ final class _PairingViewState extends State<_PairingView> {
           if (state is PairingAwaitingPin) {
             showDialog(
               context: context,
-              builder: (_) => PairingPinDialog(
-                deviceName: state.device.name,
-                pin: state.pin.toString(),
-              ),
+              builder: (_) => PairingPinDialog(deviceName: state.device.name),
             );
           }
           if (state is PairingSuccess) {

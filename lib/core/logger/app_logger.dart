@@ -3,7 +3,19 @@ import 'package:logger/logger.dart';
 final class AppLogger {
   AppLogger._();
 
+  /// Release builds only surface warnings and errors; debug/profile builds show
+  /// everything.
+  ///
+  /// `DevelopmentFilter` would be the obvious choice, but it gates on `assert`
+  /// being enabled, which silently swallows every log under `dart run` — that
+  /// breaks the CLI tools in `tool/`. `dart.vm.product` is set only in AOT
+  /// release builds, so it works in both contexts and keeps `AppLogger` free of
+  /// Flutter imports.
   static final Logger _logger = Logger(
+    filter: ProductionFilter(),
+    level: const bool.fromEnvironment('dart.vm.product')
+        ? Level.warning
+        : Level.debug,
     printer: PrettyPrinter(
       methodCount: 2,
       errorMethodCount: 8,

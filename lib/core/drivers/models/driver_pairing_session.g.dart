@@ -11,7 +11,7 @@ _$DriverPairingSessionImpl _$$DriverPairingSessionImplFromJson(
 ) => _$DriverPairingSessionImpl(
   deviceId: json['device_id'] as String,
   sessionId: json['session_id'] as String,
-  pin: (json['pin'] as num).toInt(),
+  pin: json['pin'] as String?,
   isPaired: json['is_paired'] as bool,
   createdAt: DateTime.parse(json['created_at'] as String),
   expiresAt: json['expires_at'] == null

@@ -16,4 +16,12 @@ final class AndroidTvConstants {
   /// mDNS service type advertised by Android TV / Google TV devices.
   /// Instance TXT currently observed on a real device: `bt=<bluetooth mac>`.
   static const String mdnsServiceType = '_androidtvremote2._tcp';
+
+  /// Client name shown on the TV during pairing, and the CN/SAN of the client
+  /// certificate (`androidtvremote2` passes `client_name` to both).
+  static const String clientName = 'remote-tv';
+
+  /// `pairing.py::PAIRING_TIMEOUT` — every handshake step is answered by the TV
+  /// itself, so this never waits on a human.
+  static const Duration pairingStageTimeout = Duration(seconds: 10);
 }

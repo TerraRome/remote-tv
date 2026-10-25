@@ -2,26 +2,33 @@ import 'dart:async';
 
 import 'package:injectable/injectable.dart';
 
+import '../../constants/android_tv_constants.dart';
 import '../../enums/connection_state.dart';
 import '../../logger/app_logger.dart';
 import '../driver_exception.dart';
 import '../models/driver_connection.dart';
 import '../models/driver_device.dart';
 import '../models/driver_pairing_session.dart';
+import 'pairing/android_tv_pairing_session.dart';
+import 'pairing/certificate_manager.dart';
 import 'protocol/android_tv_protocol_handler.dart';
 import 'transport/android_tv_transport.dart';
+import 'transport/secure_tls_transport.dart';
 
-/// Manages the Android TV remote (v2) session on port 6466.
+/// Manages the Android TV remote (v2) connections.
+///
+/// Both ports need mutual TLS with the same per-device client certificate, and
+/// each connection owns its own transport (the frame codec buffers bytes, so a
+/// shared instance would mix streams).
 @singleton
 class AndroidTvConnectionManager {
-  AndroidTvConnectionManager({
-    required AndroidTvProtocolHandler protocol,
-    required AndroidTvTransport transport,
-  }) : _protocol = protocol,
-       _transport = transport;
+  AndroidTvConnectionManager({required CertificateManager certificates})
+    : _certificates = certificates;
 
-  final AndroidTvProtocolHandler _protocol;
-  final AndroidTvTransport _transport;
+  final CertificateManager _certificates;
+
+  AndroidTvProtocolHandler? _protocol;
+  AndroidTvPairingSession? _pairingSession;
 
   DriverDevice? _connectedDevice;
   DateTime? _connectedAt;
@@ -33,11 +40,11 @@ class AndroidTvConnectionManager {
   Stream<TvConnectionState> get connectionState =>
       _connectionStateController.stream;
 
-  bool get isConnected => _transport.isConnected && _connectedDevice != null;
+  bool get isConnected => _protocol?.isConnected ?? false;
 
   DriverDevice? get connectedDevice => _connectedDevice;
 
-  /// Connect to a device.
+  /// Connect to the device's remote-control port (6466).
   Future<DriverConnection> connect(
     DriverDevice device, {
     int maxRetries = 3,
@@ -48,7 +55,7 @@ class AndroidTvConnectionManager {
     );
     if (_disposed) throw StateError('Connection manager disposed');
 
-    final port = device.port == 0 ? 6466 : device.port;
+    final port = device.port == 0 ? AndroidTvConstants.remotePort : device.port;
 
     if (isConnected) {
       if (_connectedDevice?.ipAddress == device.ipAddress &&
@@ -65,7 +72,9 @@ class AndroidTvConnectionManager {
     for (int attempt = 0; attempt <= maxRetries; attempt++) {
       AppLogger.d('[AndroidTvConnMgr] connect attempt $attempt/$maxRetries');
       try {
-        await _protocol.connect(device.ipAddress, port);
+        final handler = await _newHandler(device);
+        await handler.connect(device.ipAddress, port);
+        _protocol = handler;
         _connectedDevice = device;
         _connectedAt = DateTime.now();
         _connectionStateController.add(TvConnectionState.connected);
@@ -89,7 +98,8 @@ class AndroidTvConnectionManager {
         if (attempt >= maxRetries) {
           _connectionStateController.add(TvConnectionState.failed);
           throw DriverConnectionException(
-            'Failed to connect to ${device.ipAddress}:$port after ${maxRetries + 1} attempts: $e',
+            'Failed to connect to ${device.ipAddress}:$port after '
+            '${maxRetries + 1} attempts: $e',
             cause: e is Exception ? e : null,
           );
         }
@@ -111,23 +121,48 @@ class AndroidTvConnectionManager {
     );
   }
 
-  /// Perform pairing on port 6467.
+  /// Run the pairing handshake on 6467 up to the point where the TV displays
+  /// the code.
   ///
-  /// Not implemented yet: the polo.wire.protobuf exchange lands in T5a/T5b.
-  /// No wire bytes are fabricated here on purpose.
+  /// The session is kept in memory because the TV certificate captured during
+  /// the handshake is needed to compute the secret in T5b.
   Future<DriverPairingSession> pair(DriverDevice device) async {
     if (_disposed) throw StateError('Connection manager disposed');
-    throw const DriverNotImplementedException(
-      'Android TV pairing is not implemented yet (T5a/T5b)',
+
+    await _closePairingSession();
+    final session = AndroidTvPairingSession(
+      transport: await _newTransport(device),
+      stageTimeout: AndroidTvConstants.pairingStageTimeout,
+    );
+    try {
+      await session.start(
+        host: device.ipAddress,
+        port: AndroidTvConstants.pairingPort,
+      );
+    } catch (_) {
+      await session.close();
+      rethrow;
+    }
+    _pairingSession = session;
+
+    return DriverPairingSession(
+      deviceId: device.id,
+      sessionId: session.sessionId,
+      pin: null,
+      isPaired: false,
+      createdAt: DateTime.now(),
     );
   }
 
-  /// Submit the code shown on the TV to complete pairing.
+  /// Submit the code shown on the TV to complete pairing. Lands in T5b.
   Future<bool> submitPin(DriverPairingSession session, String pin) async {
     if (_disposed) throw StateError('Connection manager disposed');
-    throw const DriverNotImplementedException(
-      'Android TV pairing is not implemented yet (T5b)',
-    );
+    final pairing = _pairingSession;
+    if (pairing == null) {
+      throw const DriverPairingException('No pairing session in progress');
+    }
+    await pairing.submitCode(pin);
+    return true;
   }
 
   /// Disconnect from the device.
@@ -135,10 +170,11 @@ class AndroidTvConnectionManager {
     AppLogger.d('[AndroidTvConnMgr] disconnect()');
     _connectionStateController.add(TvConnectionState.disconnecting);
     try {
-      await _protocol.disconnect();
-    } catch (e, s) {
+      await _protocol?.dispose();
+    } on DriverException catch (e, s) {
       AppLogger.e('[AndroidTvConnMgr] disconnect error', e, s);
     }
+    _protocol = null;
     _connectedDevice = null;
     _connectedAt = null;
     _connectionStateController.add(TvConnectionState.disconnected);
@@ -159,7 +195,31 @@ class AndroidTvConnectionManager {
   /// Clean up.
   Future<void> dispose() async {
     _disposed = true;
+    await _closePairingSession();
     await disconnect();
     await _connectionStateController.close();
+  }
+
+  Future<void> _closePairingSession() async {
+    final session = _pairingSession;
+    _pairingSession = null;
+    await session?.close();
+  }
+
+  /// Build a transport carrying this device's client certificate.
+  Future<AndroidTvTransport> _newTransport(DriverDevice device) async {
+    final certificatePem = await _certificates.ensureCertificate(
+      device.id,
+      commonName: AndroidTvConstants.clientName,
+    );
+    final privateKeyPem = await _certificates.loadPrivateKey(device.id);
+    return SecureTlsTransport(
+      clientCertificatePem: certificatePem,
+      privateKeyPem: privateKeyPem,
+    );
+  }
+
+  Future<AndroidTvProtocolHandler> _newHandler(DriverDevice device) async {
+    return AndroidTvProtocolHandler(transport: await _newTransport(device));
   }
 }

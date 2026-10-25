@@ -76,7 +76,7 @@ final class PairingDatasource {
     final session = drv_session.DriverPairingSession(
       deviceId: '',
       sessionId: sessionId,
-      pin: int.parse(pin),
+      pin: pin,
       isPaired: false,
       createdAt: DateTime.now(),
       expiresAt: DateTime.now().add(const Duration(seconds: 30)),

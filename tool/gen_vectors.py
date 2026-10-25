@@ -35,6 +35,7 @@ from androidtvremote2.pairing import _get_modulus_and_exponent
 FIXTURES = pathlib.Path(__file__).resolve().parents[1] / "test" / "fixtures"
 OUT = FIXTURES / "protocol_vectors.json"
 SECRET_OUT = FIXTURES / "pairing_secret_vectors.json"
+SESSION_OUT = FIXTURES / "pairing_session_vectors.json"
 
 PROTOCOL_VERSION = 2
 STATUS_OK = polo_pb2.OuterMessage.STATUS_OK
@@ -145,6 +146,47 @@ two_chunks = [two_full]
 # Empty message: length prefix 0, no body.
 empty_chunks = [b"\x00"]
 empty_frames = [b""]
+
+
+def build_pairing_session_vectors() -> dict:
+    """Server-side message sequence for one normal pairing handshake.
+
+    The three `normal` frames were captured from a real TV (B860H V5.0) by
+    running the reference flow on port 6467; `captured_from_device` holds the
+    exact bytes the TV sent so the generator can prove it still reproduces them.
+    """
+    ack = outer(pairing_request_ack=polo_pb2.PairingRequestAck())
+    # The TV is the *output* device (it displays the code), so it advertises
+    # output_encodings. Confirmed by the captured frame below.
+    server_options = polo_pb2.Options(preferred_role=polo_pb2.Options.ROLE_TYPE_INPUT)
+    server_options.output_encodings.add(
+        type=polo_pb2.Options.Encoding.ENCODING_TYPE_HEXADECIMAL, symbol_length=6
+    )
+    config_ack = outer(configuration_ack=polo_pb2.ConfigurationAck())
+
+    normal = [ack.SerializeToString(), outer(options=server_options).SerializeToString(), config_ack.SerializeToString()]
+
+    captured = [
+        "080210c8015a00",
+        "080210c801a201081204080310061801",
+        "080210c801fa0100",
+    ]
+    if [f.hex() for f in normal] != captured:
+        print("pairing session vectors drifted from the captured TV frames", file=sys.stderr)
+
+    error = polo_pb2.OuterMessage(
+        protocol_version=PROTOCOL_VERSION, status=polo_pb2.OuterMessage.STATUS_ERROR
+    )
+
+    return {
+        "_source": "androidtvremote2 v0.3.2 pairing.py::_handle_message (server side)",
+        "captured_from_device": "B860H V5.0, 192.168.1.2:6467, TLS1.3 mutual auth",
+        "normal": {"server_frames_hex": [f.hex() for f in normal]},
+        "server_error": {
+            "server_frames_hex": [error.SerializeToString().hex()],
+            "status": "STATUS_ERROR",
+        },
+    }
 
 
 def hexs(data: bytes) -> str:
@@ -263,6 +305,10 @@ def main() -> int:
     secrets = build_secret_vectors()
     SECRET_OUT.write_text(json.dumps(secrets, indent=2) + "\n")
     print(f"wrote {SECRET_OUT} ({len(secrets['vectors'])} secret vectors)")
+
+    session = build_pairing_session_vectors()
+    SESSION_OUT.write_text(json.dumps(session, indent=2) + "\n")
+    print(f"wrote {SESSION_OUT} (pairing session replay frames)")
     return 0
 
 

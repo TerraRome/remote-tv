@@ -23,7 +23,11 @@ DriverPairingSession _$DriverPairingSessionFromJson(Map<String, dynamic> json) {
 mixin _$DriverPairingSession {
   String get deviceId => throw _privateConstructorUsedError;
   String get sessionId => throw _privateConstructorUsedError;
-  int get pin => throw _privateConstructorUsedError;
+
+  /// Pairing code the TV is showing. Null while the handshake is still
+  /// running, and for protocols where the code comes from the TV screen
+  /// rather than from the client.
+  String? get pin => throw _privateConstructorUsedError;
   bool get isPaired => throw _privateConstructorUsedError;
   DateTime get createdAt => throw _privateConstructorUsedError;
   DateTime? get expiresAt => throw _privateConstructorUsedError;
@@ -48,7 +52,7 @@ abstract class $DriverPairingSessionCopyWith<$Res> {
   $Res call({
     String deviceId,
     String sessionId,
-    int pin,
+    String? pin,
     bool isPaired,
     DateTime createdAt,
     DateTime? expiresAt,
@@ -75,7 +79,7 @@ class _$DriverPairingSessionCopyWithImpl<
   $Res call({
     Object? deviceId = null,
     Object? sessionId = null,
-    Object? pin = null,
+    Object? pin = freezed,
     Object? isPaired = null,
     Object? createdAt = null,
     Object? expiresAt = freezed,
@@ -90,10 +94,10 @@ class _$DriverPairingSessionCopyWithImpl<
                 ? _value.sessionId
                 : sessionId // ignore: cast_nullable_to_non_nullable
                       as String,
-            pin: null == pin
+            pin: freezed == pin
                 ? _value.pin
                 : pin // ignore: cast_nullable_to_non_nullable
-                      as int,
+                      as String?,
             isPaired: null == isPaired
                 ? _value.isPaired
                 : isPaired // ignore: cast_nullable_to_non_nullable
@@ -124,7 +128,7 @@ abstract class _$$DriverPairingSessionImplCopyWith<$Res>
   $Res call({
     String deviceId,
     String sessionId,
-    int pin,
+    String? pin,
     bool isPaired,
     DateTime createdAt,
     DateTime? expiresAt,
@@ -147,7 +151,7 @@ class __$$DriverPairingSessionImplCopyWithImpl<$Res>
   $Res call({
     Object? deviceId = null,
     Object? sessionId = null,
-    Object? pin = null,
+    Object? pin = freezed,
     Object? isPaired = null,
     Object? createdAt = null,
     Object? expiresAt = freezed,
@@ -162,10 +166,10 @@ class __$$DriverPairingSessionImplCopyWithImpl<$Res>
             ? _value.sessionId
             : sessionId // ignore: cast_nullable_to_non_nullable
                   as String,
-        pin: null == pin
+        pin: freezed == pin
             ? _value.pin
             : pin // ignore: cast_nullable_to_non_nullable
-                  as int,
+                  as String?,
         isPaired: null == isPaired
             ? _value.isPaired
             : isPaired // ignore: cast_nullable_to_non_nullable
@@ -189,7 +193,7 @@ class _$DriverPairingSessionImpl implements _DriverPairingSession {
   const _$DriverPairingSessionImpl({
     required this.deviceId,
     required this.sessionId,
-    required this.pin,
+    this.pin,
     required this.isPaired,
     required this.createdAt,
     this.expiresAt,
@@ -202,8 +206,12 @@ class _$DriverPairingSessionImpl implements _DriverPairingSession {
   final String deviceId;
   @override
   final String sessionId;
+
+  /// Pairing code the TV is showing. Null while the handshake is still
+  /// running, and for protocols where the code comes from the TV screen
+  /// rather than from the client.
   @override
-  final int pin;
+  final String? pin;
   @override
   final bool isPaired;
   @override
@@ -268,7 +276,7 @@ abstract class _DriverPairingSession implements DriverPairingSession {
   const factory _DriverPairingSession({
     required final String deviceId,
     required final String sessionId,
-    required final int pin,
+    final String? pin,
     required final bool isPaired,
     required final DateTime createdAt,
     final DateTime? expiresAt,
@@ -281,8 +289,12 @@ abstract class _DriverPairingSession implements DriverPairingSession {
   String get deviceId;
   @override
   String get sessionId;
+
+  /// Pairing code the TV is showing. Null while the handshake is still
+  /// running, and for protocols where the code comes from the TV screen
+  /// rather than from the client.
   @override
-  int get pin;
+  String? get pin;
   @override
   bool get isPaired;
   @override

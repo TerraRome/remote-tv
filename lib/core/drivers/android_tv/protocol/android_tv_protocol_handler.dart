@@ -2,10 +2,8 @@ import 'dart:async';
 import 'dart:io';
 import 'dart:typed_data';
 
-import 'package:injectable/injectable.dart';
-
-import '../../driver_exception.dart';
 import '../../../logger/app_logger.dart';
+import '../../driver_exception.dart';
 import '../transport/android_tv_transport.dart';
 import 'android_tv_message_codec.dart';
 
@@ -14,13 +12,16 @@ import 'android_tv_message_codec.dart';
 /// Owns the TLS transport and turns its byte stream into protobuf payloads and
 /// back. It deliberately knows nothing about pairing or remote control message
 /// semantics: those are added on top in later tasks.
-@singleton
+///
+/// Not a singleton: the pairing connection (6467) and the remote connection
+/// (6466) each need their own transport, and the frame codec buffers bytes, so
+/// sharing one instance would mix the two streams.
 class AndroidTvProtocolHandler {
   AndroidTvProtocolHandler({
     required AndroidTvTransport transport,
-    required AndroidTvMessageCodec codec,
+    AndroidTvMessageCodec? codec,
   }) : _transport = transport,
-       _codec = codec;
+       _codec = codec ?? AndroidTvMessageCodec();
 
   final AndroidTvTransport _transport;
   final AndroidTvMessageCodec _codec;
@@ -52,8 +53,10 @@ class AndroidTvProtocolHandler {
       _codec.reset();
       if (!_messageController.isClosed) {
         _messageController.addError(
-          DriverConnectionException('Corrupt frame stream: ${e.message}',
-              cause: e),
+          DriverConnectionException(
+            'Corrupt frame stream: ${e.message}',
+            cause: e,
+          ),
         );
       }
       return;

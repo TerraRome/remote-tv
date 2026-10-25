@@ -1,0 +1,17 @@
+{
+  "_source": "androidtvremote2 v0.3.2 pairing.py::_handle_message (server side)",
+  "captured_from_device": "B860H V5.0, 192.168.1.2:6467, TLS1.3 mutual auth",
+  "normal": {
+    "server_frames_hex": [
+      "080210c8015a00",
+      "080210c801a201081204080310061801",
+      "080210c801fa0100"
+    ]
+  },
+  "server_error": {
+    "server_frames_hex": [
+      "0802109003"
+    ],
+    "status": "STATUS_ERROR"
+  }
+}

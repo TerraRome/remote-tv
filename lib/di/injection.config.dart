@@ -24,13 +24,6 @@ import '../core/drivers/android_tv/android_tv_driver.dart' as _i842;
 import '../core/drivers/android_tv/pairing/certificate_manager.dart' as _i881;
 import '../core/drivers/android_tv/protocol/android_tv_message_codec.dart'
     as _i12;
-import '../core/drivers/android_tv/protocol/android_tv_protocol_handler.dart'
-    as _i1061;
-import '../core/drivers/android_tv/transport/android_tv_transport.dart'
-    as _i260;
-import '../core/drivers/android_tv/transport/native_tls_socket.dart' as _i415;
-import '../core/drivers/android_tv/transport/secure_socket_transport.dart'
-    as _i678;
 import '../core/drivers/di/drivers_module.dart' as _i562;
 import '../core/drivers/driver_registry.dart' as _i605;
 import '../core/storage/storage_module.dart' as _i624;
@@ -99,27 +92,15 @@ extension GetItInjectableX on _i174.GetIt {
     gh.factory<_i567.DiscoveryDatasource>(
       () => _i567.DiscoveryDatasourceImpl(gh<_i418.DiscoveryService>()),
     );
-    gh.singleton<_i260.AndroidTvTransport>(() => _i415.NativeTlsSocket());
     gh.singleton<_i881.CertificateManager>(
       () => _i881.CertificateManager(
         storage: gh<_i468.StorageService>(),
         secureStorage: gh<_i558.FlutterSecureStorage>(),
       ),
     );
-    gh.singleton<_i678.CombinedTransport>(
-      () => _i678.CombinedTransport(),
-      instanceName: 'combined',
-    );
-    gh.singleton<_i1061.AndroidTvProtocolHandler>(
-      () => _i1061.AndroidTvProtocolHandler(
-        transport: gh<_i260.AndroidTvTransport>(),
-        codec: gh<_i12.AndroidTvMessageCodec>(),
-      ),
-    );
     gh.singleton<_i145.AndroidTvConnectionManager>(
       () => _i145.AndroidTvConnectionManager(
-        protocol: gh<_i1061.AndroidTvProtocolHandler>(),
-        transport: gh<_i260.AndroidTvTransport>(),
+        certificates: gh<_i881.CertificateManager>(),
       ),
     );
     gh.singleton<_i842.AndroidTvDriver>(

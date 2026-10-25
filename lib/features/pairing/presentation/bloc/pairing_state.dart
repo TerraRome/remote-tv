@@ -16,11 +16,11 @@ final class PairingInProgress extends PairingState {
 final class PairingAwaitingPin extends PairingState {
   final TvDevice device;
   final String sessionId;
-  final int pin;
+  final String? pin;
   const PairingAwaitingPin({
     required this.device,
     required this.sessionId,
-    required this.pin,
+    this.pin,
   });
 }
 

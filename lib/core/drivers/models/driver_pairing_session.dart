@@ -8,7 +8,11 @@ class DriverPairingSession with _$DriverPairingSession {
   const factory DriverPairingSession({
     required String deviceId,
     required String sessionId,
-    required int pin,
+
+    /// Pairing code the TV is showing. Null while the handshake is still
+    /// running, and for protocols where the code comes from the TV screen
+    /// rather than from the client.
+    String? pin,
     required bool isPaired,
     required DateTime createdAt,
     DateTime? expiresAt,
