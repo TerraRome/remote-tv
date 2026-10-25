@@ -30,17 +30,11 @@ dependencies:
   hive: ^2.2.3
   hive_flutter: ^1.1.0
 
-  # Network
-  dio: ^5.7.0
-  web_socket_channel: ^3.0.2
-
   # Discovery
   multicast_dns: ^0.3.2
 
   # Utilities
   logger: ^2.5.0
-  collection: ^1.19.1
-  equatable: ^2.0.7
 
 dev_dependencies:
   flutter_test:

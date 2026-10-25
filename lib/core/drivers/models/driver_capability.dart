@@ -8,9 +8,4 @@ enum DriverCapability {
   back,
   menu,
   dPad,
-  keyboard,
-  touchpad,
-  mediaControl,
-  voice,
-  appLaunch,
 }

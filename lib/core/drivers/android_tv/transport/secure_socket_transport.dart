@@ -18,8 +18,9 @@ final class CombinedTransport implements AndroidTvTransport {
   bool _disposed = false;
 
   @override
-  X509Certificate? get serverCertificate =>
-      _socket is SecureSocket ? (_socket as SecureSocket).peerCertificate : null;
+  X509Certificate? get serverCertificate => _socket is SecureSocket
+      ? (_socket as SecureSocket).peerCertificate
+      : null;
 
   @override
   bool get isConnected => _socket != null;
@@ -51,7 +52,8 @@ final class CombinedTransport implements AndroidTvTransport {
       );
     } on SocketException catch (e) {
       // If TCP connected but TLS failed ("Read failed"), try raw socket
-      if (e.message == 'Read failed' || (e.osError?.message ?? '').contains('Read failed')) {
+      if (e.message == 'Read failed' ||
+          (e.osError?.message ?? '').contains('Read failed')) {
         debugPrint('[CombinedTransport] TLS failed ($e), trying raw TCP...');
         try {
           _socket = await Socket.connect(
@@ -77,14 +79,18 @@ final class CombinedTransport implements AndroidTvTransport {
         );
       }
     } on HandshakeException catch (e) {
-      debugPrint('[CombinedTransport] HandshakeException: ${e.message}, trying raw TCP...');
+      debugPrint(
+        '[CombinedTransport] HandshakeException: ${e.message}, trying raw TCP...',
+      );
       try {
         _socket = await Socket.connect(
           host,
           port,
           timeout: const Duration(seconds: 5),
         );
-        debugPrint('[CombinedTransport] raw TCP connected after TLS handshake failure');
+        debugPrint(
+          '[CombinedTransport] raw TCP connected after TLS handshake failure',
+        );
       } catch (rawError) {
         debugPrint('[CombinedTransport] raw TCP also failed: $rawError');
         _socket = null;
@@ -105,8 +111,10 @@ final class CombinedTransport implements AndroidTvTransport {
     // Set up stream listener
     _subscription = _rawStream().listen(
       (data) {
-        debugPrint('[CombinedTransport] received ${data.length} bytes hex: '
-            '${data.map((b) => b.toRadixString(16).padLeft(2, '0')).join(' ')}');
+        debugPrint(
+          '[CombinedTransport] received ${data.length} bytes hex: '
+          '${data.map((b) => b.toRadixString(16).padLeft(2, '0')).join(' ')}',
+        );
         _messageController.add(data);
       },
       onError: (e) {

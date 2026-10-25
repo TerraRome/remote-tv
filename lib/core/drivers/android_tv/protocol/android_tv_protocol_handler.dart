@@ -154,13 +154,11 @@ class AndroidTvProtocolHandler {
 
   /// --- Pairing Protocol ---
 
-  /// Initiate pairing by sending a pairing request (0x01) with [options].
+  /// Initiate pairing by sending a pairing request (0x01).
   /// Returns the server's pairing request ack (0x02) payload.
-  Future<AndroidTvMessage> initiatePairing(Uint8List options) async {
-    debugPrint(
-      '[ProtocolHandler] initiatePairing optionsLen=${options.length}',
-    );
-    final request = _codec.encodePairingRequest(options);
+  Future<AndroidTvMessage> initiatePairing() async {
+    debugPrint('[ProtocolHandler] initiatePairing');
+    final request = _codec.encodePairingRequest(Uint8List(0));
     debugPrint('[ProtocolHandler] encoded pairing request, waiting for ack');
     final ack = await sendAndWait(
       request,
@@ -229,12 +227,6 @@ class AndroidTvProtocolHandler {
   /// Send a key event (action: 0=DOWN, 1=UP).
   Future<void> sendKeyEvent(int keyCode, int action) async {
     final msg = _codec.encodeInput(keyCode, action);
-    await sendMessage(msg);
-  }
-
-  /// Send a touch event (action: 0=DOWN, 1=MOVE, 2=UP).
-  Future<void> sendTouchEvent(int action, double x, double y) async {
-    final msg = _codec.encodeTouchEvent(action, x, y);
     await sendMessage(msg);
   }
 

@@ -1,11 +1,7 @@
-import 'package:equatable/equatable.dart';
 import '../../domain/entities/tv_device.dart';
 
-sealed class DiscoveryState extends Equatable {
+sealed class DiscoveryState {
   const DiscoveryState();
-
-  @override
-  List<Object?> get props => [];
 }
 
 final class DiscoveryInitial extends DiscoveryState {
@@ -23,15 +19,9 @@ final class DiscoveryEmpty extends DiscoveryState {
 final class DiscoveryLoaded extends DiscoveryState {
   final List<TvDevice> devices;
   const DiscoveryLoaded(this.devices);
-
-  @override
-  List<Object?> get props => [devices];
 }
 
 final class DiscoveryError extends DiscoveryState {
   final String message;
   const DiscoveryError(this.message);
-
-  @override
-  List<Object?> get props => [message];
 }

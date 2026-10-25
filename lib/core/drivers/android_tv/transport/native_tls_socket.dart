@@ -18,7 +18,8 @@ final class NativeTlsSocket implements AndroidTvTransport {
   final _eventChannel = const EventChannel('com.example.remote/tls_events');
 
   StreamSubscription? _eventSub;
-  StreamController<Uint8List> _messageController = StreamController<Uint8List>.broadcast();
+  StreamController<Uint8List> _messageController =
+      StreamController<Uint8List>.broadcast();
   bool _connected = false;
   bool _disposed = false;
 
@@ -40,8 +41,10 @@ final class NativeTlsSocket implements AndroidTvTransport {
     _eventSub = _eventChannel.receiveBroadcastStream().listen(
       (data) {
         if (data is Uint8List) {
-          debugPrint('[NativeTlsSocket] received ${data.length} bytes hex: '
-              '${data.map((b) => b.toRadixString(16).padLeft(2, '0')).join(' ')}');
+          debugPrint(
+            '[NativeTlsSocket] received ${data.length} bytes hex: '
+            '${data.map((b) => b.toRadixString(16).padLeft(2, '0')).join(' ')}',
+          );
           if (!_messageController.isClosed) {
             _messageController.add(data);
           }
@@ -52,7 +55,10 @@ final class NativeTlsSocket implements AndroidTvTransport {
         _connected = false;
         if (!_messageController.isClosed) {
           _messageController.addError(
-            DriverConnectionException('TLS stream error: $e', cause: e is Exception ? e : null),
+            DriverConnectionException(
+              'TLS stream error: $e',
+              cause: e is Exception ? e : null,
+            ),
           );
         }
       },

@@ -38,7 +38,11 @@ class AndroidTvMessageCodec {
 
     AndroidTvMessage? decode(Endian endian) {
       try {
-        final view = ByteData.view(data.buffer, data.offsetInBytes, data.length);
+        final view = ByteData.view(
+          data.buffer,
+          data.offsetInBytes,
+          data.length,
+        );
         final typeCode = view.getUint16(0, endian);
         final payloadLen = view.getUint16(2, endian);
         if (payloadLen > maxPayloadSize) return null;
@@ -106,21 +110,5 @@ class AndroidTvMessageCodec {
     view.setUint32(0, keyCode, Endian.big);
     view.setUint32(4, action, Endian.big);
     return AndroidTvMessage(type: AndroidTvMessageType.input, payload: bytes);
-  }
-
-  /// Encode a touch event.
-  /// [action]: 0 = DOWN, 1 = MOVE, 2 = UP
-  AndroidTvMessage encodeTouchEvent(int action, double x, double y) {
-    final bytes = Uint8List(12);
-    final view = bytes.buffer.asByteData();
-    view.setUint32(0, action, Endian.big);
-    view.setUint16(4, (x * 1000).round(), Endian.big);
-    view.setUint16(6, (y * 1000).round(), Endian.big);
-    // ponytail: add pressure/touch pointer tracking
-    view.setUint32(8, 0, Endian.big); // reserved
-    return AndroidTvMessage(
-      type: AndroidTvMessageType.touchEvent,
-      payload: bytes,
-    );
   }
 }

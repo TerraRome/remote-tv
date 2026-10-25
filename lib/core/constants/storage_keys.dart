@@ -13,8 +13,7 @@ final class StorageKeys {
   static String androidTvPrivateKey(String deviceId) =>
       'android_tv.device.$deviceId.private_key';
 
-  // ── Favorites ──
-  static const String favoriteTvs = 'favorite_tvs';
+  // ── Last connected device ──
   static const String lastConnectedTv = 'last_connected_tv';
 
   // ── Settings ──

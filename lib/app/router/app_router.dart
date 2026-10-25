@@ -8,8 +8,6 @@ import '../../features/pairing/presentation/bloc/pairing_bloc.dart';
 import '../../features/pairing/presentation/pages/pairing_page.dart';
 import '../../features/remote/presentation/bloc/remote_bloc.dart';
 import '../../features/remote/presentation/pages/remote_page.dart';
-import '../../features/favorites/presentation/bloc/favorites_bloc.dart';
-import '../../features/favorites/presentation/pages/favorites_page.dart';
 
 final class AppRouter {
   AppRouter._();
@@ -35,14 +33,6 @@ final class AppRouter {
             child: PairingPage(device: device),
           );
         },
-      ),
-      GoRoute(
-        path: '/favorites',
-        name: 'favorites',
-        builder: (context, state) => BlocProvider(
-          create: (_) => getIt<FavoritesBloc>(),
-          child: const FavoritesPage(),
-        ),
       ),
       GoRoute(
         path: '/remote/:deviceId',

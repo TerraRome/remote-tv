@@ -1,1 +1,1 @@
-enum DiscoveryProtocol { mdns, ssdp, manual, dial, bluetooth, unknown }
+enum DiscoveryProtocol { mdns, manual }

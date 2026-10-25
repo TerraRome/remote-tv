@@ -4,7 +4,6 @@ import 'models/driver_connection.dart';
 import 'models/driver_device.dart';
 import 'models/driver_info.dart';
 import 'models/driver_pairing_session.dart';
-import 'models/driver_touch_input.dart';
 
 abstract interface class TvDriver {
   String get id;
@@ -20,6 +19,4 @@ abstract interface class TvDriver {
   Future<bool> submitPin(DriverPairingSession session, String pin);
   Future<void> disconnect();
   Future<void> sendCommand(RemoteCommand command);
-  Future<void> sendText(String text);
-  Future<void> sendTouch(DriverTouchInput input);
 }

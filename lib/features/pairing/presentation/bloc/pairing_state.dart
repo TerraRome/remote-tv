@@ -1,11 +1,7 @@
-import 'package:equatable/equatable.dart';
 import '../../../discovery/domain/entities/tv_device.dart';
 
-sealed class PairingState extends Equatable {
+sealed class PairingState {
   const PairingState();
-
-  @override
-  List<Object?> get props => [];
 }
 
 final class PairingIdle extends PairingState {
@@ -15,9 +11,6 @@ final class PairingIdle extends PairingState {
 final class PairingInProgress extends PairingState {
   final TvDevice device;
   const PairingInProgress(this.device);
-
-  @override
-  List<Object?> get props => [device];
 }
 
 final class PairingAwaitingPin extends PairingState {
@@ -29,23 +22,14 @@ final class PairingAwaitingPin extends PairingState {
     required this.sessionId,
     required this.pin,
   });
-
-  @override
-  List<Object?> get props => [device, sessionId, pin];
 }
 
 final class PairingSuccess extends PairingState {
   final TvDevice device;
   const PairingSuccess(this.device);
-
-  @override
-  List<Object?> get props => [device];
 }
 
 final class PairingError extends PairingState {
   final String message;
   const PairingError(this.message);
-
-  @override
-  List<Object?> get props => [message];
 }

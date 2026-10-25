@@ -24,9 +24,5 @@ Map<String, dynamic> _$$DiscoveryResultImplToJson(
 
 const _$DiscoveryProtocolEnumMap = {
   DiscoveryProtocol.mdns: 'mdns',
-  DiscoveryProtocol.ssdp: 'ssdp',
   DiscoveryProtocol.manual: 'manual',
-  DiscoveryProtocol.dial: 'dial',
-  DiscoveryProtocol.bluetooth: 'bluetooth',
-  DiscoveryProtocol.unknown: 'unknown',
 };
