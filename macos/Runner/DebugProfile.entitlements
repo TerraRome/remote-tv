@@ -6,7 +6,25 @@
 	<true/>
 	<key>com.apple.security.cs.allow-jit</key>
 	<true/>
+	<!-- Inbound: mDNS replies from the TV arrive on a multicast socket. -->
 	<key>com.apple.security.network.server</key>
 	<true/>
+	<!-- Outbound: TLS to the TV on 6466/6467, and the mDNS query itself. -->
+	<key>com.apple.security.network.client</key>
+	<true/>
+	<!--
+	  No `keychain-access-groups` here on purpose.
+
+	  flutter_secure_storage's README asks for it, but that entitlement can only
+	  be signed by a development certificate + provisioning profile. This Mac is
+	  not registered with the Apple developer account, so adding it makes every
+	  build fail with "entitlements that require signing with a development
+	  certificate".
+
+	  Instead `StorageModule` passes
+	  `MacOsOptions(usesDataProtectionKeychain: false)`, which selects the legacy
+	  file-based keychain — that needs no entitlement at all and works with
+	  ad-hoc signing. See lib/core/storage/storage_module.dart.
+	-->
 </dict>
 </plist>

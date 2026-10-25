@@ -4,5 +4,12 @@
 <dict>
 	<key>com.apple.security.app-sandbox</key>
 	<true/>
+	<key>com.apple.security.network.server</key>
+	<true/>
+	<key>com.apple.security.network.client</key>
+	<true/>
+	<!-- No `keychain-access-groups`: the legacy keychain is used instead, which
+	     needs no entitlement and therefore works with ad-hoc signing. See
+	     DebugProfile.entitlements and lib/core/storage/storage_module.dart. -->
 </dict>
 </plist>
