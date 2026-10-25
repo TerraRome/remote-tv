@@ -41,6 +41,7 @@ dependencies:
   basic_utils: ^5.8.2
   flutter_secure_storage: ^10.3.4
   crypto: ^3.0.7
+  google_fonts: ^6.3.2
 
 dev_dependencies:
   flutter_test:

@@ -29,18 +29,20 @@ void main() {
   group('framing', () {
     test('varint 127 encodes as single-byte length prefix', () {
       final codec = AndroidTvMessageCodec();
-      final vector = entries('framing').firstWhere(
-        (v) => v['name'] == 'varint_127',
+      final vector = entries(
+        'framing',
+      ).firstWhere((v) => v['name'] == 'varint_127');
+      expect(
+        bytesToHex(codec.encodeFrame(hexToBytes(vector['message_hex']))),
+        vector['frame_hex'],
       );
-      expect(bytesToHex(codec.encodeFrame(hexToBytes(vector['message_hex']))),
-          vector['frame_hex']);
     });
 
     test('varint 128 encodes as two-byte length prefix', () {
       final codec = AndroidTvMessageCodec();
-      final vector = entries('framing').firstWhere(
-        (v) => v['name'] == 'varint_128',
-      );
+      final vector = entries(
+        'framing',
+      ).firstWhere((v) => v['name'] == 'varint_128');
       final frame = codec.encodeFrame(hexToBytes(vector['message_hex']));
       expect(bytesToHex(frame), vector['frame_hex']);
       expect(frame.sublist(0, 2), [0x80, 0x01]);
@@ -72,9 +74,9 @@ void main() {
 
     test('truncated message yields nothing until the tail arrives', () {
       final codec = AndroidTvMessageCodec();
-      final stream = entries('streams').firstWhere(
-        (s) => s['name'] == 'truncated_message',
-      );
+      final stream = entries(
+        'streams',
+      ).firstWhere((s) => s['name'] == 'truncated_message');
       final chunks = (stream['chunks_hex'] as List).cast<String>();
       expect(codec.addChunk(hexToBytes(chunks.first)), isEmpty);
       expect(codec.addChunk(hexToBytes(chunks[1])), isEmpty);
@@ -83,9 +85,9 @@ void main() {
 
     test('byte-at-a-time delivery reconstructs the frame', () {
       final codec = AndroidTvMessageCodec();
-      final vector = entries('framing').firstWhere(
-        (v) => v['name'] == 'varint_128',
-      );
+      final vector = entries(
+        'framing',
+      ).firstWhere((v) => v['name'] == 'varint_128');
       final frame = hexToBytes(vector['frame_hex'] as String);
       final received = <Uint8List>[];
       for (final byte in frame) {
@@ -136,9 +138,9 @@ void main() {
           clientName: 'remote-tv',
         ),
       );
-      final expected = entries('pairing_messages').firstWhere(
-        (v) => v['name'] == 'outer_pairing_request',
-      );
+      final expected = entries(
+        'pairing_messages',
+      ).firstWhere((v) => v['name'] == 'outer_pairing_request');
       expect(bytesToHex(msg.writeToBuffer()), expected['message_hex']);
       expect(
         bytesToHex(AndroidTvMessageCodec().encodeFrame(msg.writeToBuffer())),
@@ -159,9 +161,9 @@ void main() {
             symbolLength: 6,
           ),
         );
-      final expected = entries('pairing_messages').firstWhere(
-        (v) => v['name'] == 'outer_options',
-      );
+      final expected = entries(
+        'pairing_messages',
+      ).firstWhere((v) => v['name'] == 'outer_options');
       expect(bytesToHex(msg.writeToBuffer()), expected['message_hex']);
     });
 
@@ -170,9 +172,9 @@ void main() {
       msg.ensureRemoteKeyInject()
         ..keyCode = RemoteKeyCode.KEYCODE_POWER
         ..direction = RemoteDirection.SHORT;
-      final expected = entries('remote_messages').firstWhere(
-        (v) => v['name'] == 'remote_key_inject_power',
-      );
+      final expected = entries(
+        'remote_messages',
+      ).firstWhere((v) => v['name'] == 'remote_key_inject_power');
       expect(bytesToHex(msg.writeToBuffer()), expected['message_hex']);
       expect(
         bytesToHex(AndroidTvMessageCodec().encodeFrame(msg.writeToBuffer())),
@@ -191,9 +193,9 @@ void main() {
       );
       final reply = RemoteMessage()
         ..ensureRemotePingResponse().val1 = request.remotePingRequest.val1;
-      final expected = entries('remote_messages').firstWhere(
-        (v) => v['name'] == 'remote_ping_response',
-      );
+      final expected = entries(
+        'remote_messages',
+      ).firstWhere((v) => v['name'] == 'remote_ping_response');
       expect(bytesToHex(reply.writeToBuffer()), expected['message_hex']);
     });
   });

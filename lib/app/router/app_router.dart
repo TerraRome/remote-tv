@@ -202,7 +202,10 @@ final class _BootMessage extends StatelessWidget {
               FilledButton(onPressed: onAction, child: Text(actionLabel)),
               if (secondaryLabel != null) ...[
                 const SizedBox(height: 8),
-                TextButton(onPressed: onSecondary, child: Text(secondaryLabel!)),
+                TextButton(
+                  onPressed: onSecondary,
+                  child: Text(secondaryLabel!),
+                ),
               ],
             ],
           ),

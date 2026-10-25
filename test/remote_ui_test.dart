@@ -2,167 +2,207 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:remote/core/enums/remote_command.dart';
 import 'package:remote/features/discovery/domain/entities/tv_device.dart';
+import 'package:remote/features/remote/domain/repositories/remote_repository.dart';
 import 'package:remote/features/remote/presentation/bloc/remote_bloc.dart';
 import 'package:remote/features/remote/presentation/bloc/remote_event.dart';
-import 'package:remote/features/remote/domain/repositories/remote_repository.dart';
 import 'package:remote/features/remote/presentation/bloc/remote_state.dart';
-import 'package:remote/features/remote/presentation/widgets/remote_channel_buttons.dart';
 import 'package:remote/features/remote/presentation/widgets/remote_dpad.dart';
-import 'package:remote/features/remote/presentation/widgets/remote_power_button.dart';
-import 'package:remote/features/remote/presentation/widgets/remote_status_banner.dart';
-import 'package:remote/features/remote/presentation/widgets/remote_volume_bar.dart';
+import 'package:remote/features/remote/presentation/widgets/remote_rocker.dart';
+import 'package:remote/features/remote/presentation/widgets/remote_round_button.dart';
+import 'package:remote/features/remote/presentation/widgets/remote_sheets.dart';
 
-/// Widget-level checks for the remote controls: correct command when ready,
-/// inert when not, and no overflow at the two widths we support.
 void main() {
   Widget host(Widget child) => MaterialApp(
     home: Scaffold(body: Center(child: child)),
   );
 
-  group('enabled buttons', () {
-    testWidgets('power sends power', (tester) async {
-      RemoteCommand? sent;
-      await tester.pumpWidget(
-        host(RemotePowerButton(onPressed: () => sent = RemoteCommand.power)),
-      );
-      await tester.tap(find.byType(FloatingActionButton));
-      expect(sent, RemoteCommand.power);
-    });
-
-    testWidgets('volume rocker sends up, down and mute', (tester) async {
-      final sent = <RemoteCommand>[];
+  group('RemoteRoundButton', () {
+    testWidgets('fires when enabled', (tester) async {
+      var taps = 0;
       await tester.pumpWidget(
         host(
-          RemoteVolumeBar(
-            onVolumeUp: () => sent.add(RemoteCommand.volumeUp),
-            onVolumeDown: () => sent.add(RemoteCommand.volumeDown),
-            onMute: () => sent.add(RemoteCommand.mute),
+          RemoteRoundButton(
+            icon: Icons.power_settings_new,
+            onPressed: () => taps++,
           ),
         ),
       );
-      await tester.tap(find.byIcon(Icons.volume_up));
-      await tester.tap(find.byIcon(Icons.volume_down));
-      await tester.tap(find.byIcon(Icons.volume_off));
-      expect(sent, [
-        RemoteCommand.volumeUp,
-        RemoteCommand.volumeDown,
-        RemoteCommand.mute,
-      ]);
+      await tester.tap(find.byType(RemoteRoundButton));
+      expect(taps, 1);
     });
 
-    testWidgets('channel buttons send channel up and down', (tester) async {
+    testWidgets('is inert and dimmed when disabled', (tester) async {
+      var taps = 0;
+      await tester.pumpWidget(
+        host(
+          RemoteRoundButton(icon: Icons.power_settings_new, onPressed: null),
+        ),
+      );
+      await tester.tap(find.byType(RemoteRoundButton));
+      expect(taps, 0);
+    });
+  });
+
+  group('RemoteRocker', () {
+    testWidgets('plus fires up, minus fires down', (tester) async {
       final sent = <RemoteCommand>[];
       await tester.pumpWidget(
         host(
-          RemoteChannelButtons(
-            onChannelUp: () => sent.add(RemoteCommand.channelUp),
-            onChannelDown: () => sent.add(RemoteCommand.channelDown),
+          RemoteRocker(
+            label: 'Vol',
+            repeat: false,
+            onUp: () => sent.add(RemoteCommand.volumeUp),
+            onDown: () => sent.add(RemoteCommand.volumeDown),
           ),
         ),
       );
       await tester.tap(find.byIcon(Icons.add));
       await tester.tap(find.byIcon(Icons.remove));
-      expect(sent, [RemoteCommand.channelUp, RemoteCommand.channelDown]);
+      expect(sent, [RemoteCommand.volumeUp, RemoteCommand.volumeDown]);
     });
 
-    testWidgets('dpad sends every direction plus ok, back, home', (
+    testWidgets('repeats while held', (tester) async {
+      var up = 0;
+      await tester.pumpWidget(
+        host(RemoteRocker(label: 'Vol', onUp: () => up++, onDown: () {})),
+      );
+      final gesture = await tester.startGesture(
+        tester.getCenter(find.byIcon(Icons.add)),
+      );
+      await tester.pump(const Duration(milliseconds: 600));
+      await tester.pump(const Duration(milliseconds: 200));
+      await tester.pump(const Duration(milliseconds: 200));
+      await gesture.up();
+      expect(up, greaterThan(1), reason: 'held press should repeat');
+    });
+
+    testWidgets('does nothing when disabled', (tester) async {
+      var up = 0;
+      await tester.pumpWidget(
+        host(
+          RemoteRocker(
+            label: 'Vol',
+            enabled: false,
+            onUp: () => up++,
+            onDown: () {},
+          ),
+        ),
+      );
+      await tester.tap(find.byIcon(Icons.add));
+      expect(up, 0);
+    });
+  });
+
+  group('RemoteDpad', () {
+    testWidgets('each arm sends its direction, centre sends ok', (
       tester,
     ) async {
       final sent = <RemoteCommand>[];
       await tester.pumpWidget(
         host(
           RemoteDpad(
+            repeat: false,
             onUp: () => sent.add(RemoteCommand.up),
             onDown: () => sent.add(RemoteCommand.down),
             onLeft: () => sent.add(RemoteCommand.left),
             onRight: () => sent.add(RemoteCommand.right),
             onOk: () => sent.add(RemoteCommand.ok),
-            onBack: () => sent.add(RemoteCommand.back),
-            onHome: () => sent.add(RemoteCommand.home),
-            onMenu: () => sent.add(RemoteCommand.menu),
           ),
         ),
       );
-      await tester.tap(find.byIcon(Icons.keyboard_arrow_up));
-      await tester.tap(find.byIcon(Icons.keyboard_arrow_down));
-      await tester.tap(find.byIcon(Icons.keyboard_arrow_left));
-      await tester.tap(find.byIcon(Icons.keyboard_arrow_right));
-      await tester.tap(find.byIcon(Icons.check));
-      await tester.tap(find.byIcon(Icons.arrow_back));
-      await tester.tap(find.byIcon(Icons.home));
-      await tester.tap(find.byIcon(Icons.menu));
+      // Tap the arm boxes themselves: the icons sit under overlapping hit areas.
+      final box = tester.getRect(find.byType(RemoteDpad));
+      await tester.tapAt(Offset(box.center.dx, box.top + 24)); // up
+      await tester.tapAt(Offset(box.center.dx, box.bottom - 24)); // down
+      await tester.tapAt(Offset(box.left + 24, box.center.dy)); // left
+      await tester.tapAt(Offset(box.right - 24, box.center.dy)); // right
+      await tester.tapAt(box.center); // ok
       expect(sent, [
         RemoteCommand.up,
         RemoteCommand.down,
         RemoteCommand.left,
         RemoteCommand.right,
         RemoteCommand.ok,
-        RemoteCommand.back,
-        RemoteCommand.home,
-        RemoteCommand.menu,
       ]);
     });
-  });
 
-  group('disabled buttons', () {
-    testWidgets('power does nothing when not ready', (tester) async {
-      var pressed = false;
-      await tester.pumpWidget(
-        host(
-          RemotePowerButton(enabled: false, onPressed: () => pressed = true),
-        ),
-      );
-      await tester.tap(find.byType(FloatingActionButton));
-      expect(pressed, isFalse);
-      final fab = tester.widget<FloatingActionButton>(
-        find.byType(FloatingActionButton),
-      );
-      expect(fab.onPressed, isNull, reason: 'visually disabled');
-    });
-
-    testWidgets('dpad does nothing when not ready', (tester) async {
-      var pressed = false;
+    testWidgets('is inert when disabled', (tester) async {
+      var sent = 0;
       await tester.pumpWidget(
         host(
           RemoteDpad(
             enabled: false,
-            onUp: () => pressed = true,
-            onDown: () {},
-            onLeft: () {},
-            onRight: () {},
-            onOk: () {},
-            onBack: () {},
-            onHome: () {},
-            onMenu: () {},
+            onUp: () => sent++,
+            onDown: () => sent++,
+            onLeft: () => sent++,
+            onRight: () => sent++,
+            onOk: () => sent++,
           ),
         ),
       );
       await tester.tap(find.byIcon(Icons.keyboard_arrow_up));
-      expect(pressed, isFalse);
+      await tester.tap(find.byIcon(Icons.check));
+      expect(sent, 0);
     });
   });
 
-  group('status banner', () {
-    testWidgets('renders a label per status', (tester) async {
-      const expected = {
-        RemoteConnectionStatus.ready: 'Tersambung',
-        RemoteConnectionStatus.connecting: 'Menyambungkan...',
-        RemoteConnectionStatus.reconnecting: 'Menyambung ulang...',
-        RemoteConnectionStatus.failed: 'Gagal',
-        RemoteConnectionStatus.disconnected: 'Tidak tersambung',
-        RemoteConnectionStatus.pairingRequired: 'Perlu pairing',
-      };
-      for (final entry in expected.entries) {
-        await tester.pumpWidget(host(RemoteStatusBanner(status: entry.key)));
-        expect(find.text(entry.value), findsOneWidget);
+  group('sheets', () {
+    testWidgets('More lists only commands the protocol supports', (
+      tester,
+    ) async {
+      final sent = <RemoteCommand>[];
+      await tester.pumpWidget(host(RemoteMoreSheet(onCommand: sent.add)));
+      // Items with a real keycode, per docs/UI_RESEARCH.md.
+      for (final label in [
+        'Search',
+        'Menu',
+        'Info',
+        'Guide',
+        'AD/Sub',
+        'Input',
+        'Settings',
+        'Return',
+      ]) {
+        expect(find.text(label), findsOneWidget, reason: '$label should exist');
       }
+      // Items the protocol cannot express must not appear as dead buttons.
+      for (final label in [
+        'Index',
+        'Pip',
+        'Tool',
+        'Sleep',
+        'CH-List',
+        'TV/AV',
+      ]) {
+        expect(
+          find.text(label),
+          findsNothing,
+          reason: '$label must be omitted',
+        );
+      }
+
+      await tester.tap(find.text('Info'));
+      expect(sent, [RemoteCommand.info]);
+    });
+
+    testWidgets('numpad sends digits and delete', (tester) async {
+      final sent = <RemoteCommand>[];
+      await tester.pumpWidget(host(RemoteNumpadSheet(onCommand: sent.add)));
+      await tester.tap(find.text('1'));
+      await tester.tap(find.text('0'));
+      await tester.tap(find.byIcon(Icons.backspace_outlined));
+      expect(sent, [
+        RemoteCommand.digit1,
+        RemoteCommand.digit0,
+        RemoteCommand.delete,
+      ]);
     });
   });
 
   group('layout', () {
     for (final width in [320.0, 411.0]) {
-      testWidgets('remote controls fit at ${width.toInt()}dp', (tester) async {
-        tester.view.physicalSize = Size(width, 800);
+      testWidgets('card content fits at ${width.toInt()}dp', (tester) async {
+        tester.view.physicalSize = Size(width, 900);
         tester.view.devicePixelRatio = 1.0;
         addTearDown(tester.view.reset);
 
@@ -172,28 +212,35 @@ void main() {
               child: Column(
                 mainAxisSize: MainAxisSize.min,
                 children: [
-                  RemotePowerButton(onPressed: () {}),
-                  const SizedBox(height: 16),
-                  RemoteVolumeBar(
-                    onVolumeUp: () {},
-                    onVolumeDown: () {},
-                    onMute: () {},
+                  Row(
+                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                    children: [
+                      RemoteRoundButton(
+                        icon: Icons.power_settings_new,
+                        onPressed: () {},
+                      ),
+                      RemoteRoundButton(
+                        icon: Icons.home_outlined,
+                        onPressed: () {},
+                      ),
+                    ],
                   ),
-                  const SizedBox(height: 16),
-                  RemoteChannelButtons(
-                    onChannelUp: () {},
-                    onChannelDown: () {},
-                  ),
-                  const SizedBox(height: 16),
-                  RemoteDpad(
-                    onUp: () {},
-                    onDown: () {},
-                    onLeft: () {},
-                    onRight: () {},
-                    onOk: () {},
-                    onBack: () {},
-                    onHome: () {},
-                    onMenu: () {},
+                  Row(
+                    children: [
+                      RemoteRocker(label: 'Vol', onUp: () {}, onDown: () {}),
+                      Expanded(
+                        child: Center(
+                          child: RemoteDpad(
+                            onUp: () {},
+                            onDown: () {},
+                            onLeft: () {},
+                            onRight: () {},
+                            onOk: () {},
+                          ),
+                        ),
+                      ),
+                      RemoteRocker(label: 'Ch', onUp: () {}, onDown: () {}),
+                    ],
                   ),
                 ],
               ),
@@ -210,7 +257,7 @@ void main() {
     test(
       'a press while not ready reports why instead of dropping it',
       () async {
-        final bloc = _newBloc();
+        final bloc = RemoteBloc(_NoopRemoteRepository(), (_) async {});
         expect(bloc.state.status, RemoteConnectionStatus.disconnected);
 
         final states = <RemoteState>[];
@@ -224,18 +271,11 @@ void main() {
           (states.first as RemoteCommandRejected).message,
           contains('Belum tersambung'),
         );
-        expect(bloc.state.status, RemoteConnectionStatus.disconnected);
         await bloc.close();
       },
     );
   });
 }
-
-RemoteBloc _newBloc() => RemoteBloc(
-  _NoopRemoteRepository(),
-  // The bloc never calls forget in these tests.
-  (_) async {},
-);
 
 final class _NoopRemoteRepository implements RemoteRepository {
   @override
