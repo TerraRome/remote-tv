@@ -5,25 +5,36 @@ Every vector is produced by the reference implementation
 (`androidtvremote2`, tag v0.3.2) and its compiled `.proto` files, so the Dart
 tests compare against real library output rather than hand-written bytes.
 
+Also emits pairing-secret vectors: the SHA-256 the TV expects, computed by the
+reference `pairing.py` algorithm over a fixed client/server certificate pair.
+
 Usage:
     python3 -m venv /tmp/atvenv
     /tmp/atvenv/bin/pip install androidtvremote2==0.3.2
     /tmp/atvenv/bin/python tool/gen_vectors.py
 
-Output: test/fixtures/protocol_vectors.json
+Outputs:
+    test/fixtures/protocol_vectors.json
+    test/fixtures/pairing_secret_vectors.json
 """
 
 from __future__ import annotations
 
+import hashlib
 import json
 import pathlib
 import sys
 
+from cryptography import x509
+from cryptography.hazmat.primitives import serialization
 from google.protobuf.internal.encoder import _EncodeVarint
 
 from androidtvremote2 import polo_pb2, remotemessage_pb2
+from androidtvremote2.pairing import _get_modulus_and_exponent
 
-OUT = pathlib.Path(__file__).resolve().parents[1] / "test" / "fixtures" / "protocol_vectors.json"
+FIXTURES = pathlib.Path(__file__).resolve().parents[1] / "test" / "fixtures"
+OUT = FIXTURES / "protocol_vectors.json"
+SECRET_OUT = FIXTURES / "pairing_secret_vectors.json"
 
 PROTOCOL_VERSION = 2
 STATUS_OK = polo_pb2.OuterMessage.STATUS_OK
@@ -140,6 +151,64 @@ def hexs(data: bytes) -> str:
     return data.hex()
 
 
+# --- pairing secret (pairing.py::async_finish_pairing) ---------------------
+
+def reference_pairing_secret(client_cert_pem: bytes, server_cert_der: bytes, code: str) -> bytes:
+    """Verbatim copy of the reference hash computation."""
+    client_cert = x509.load_pem_x509_certificate(client_cert_pem)
+    client_modulus, client_exponent = _get_modulus_and_exponent(client_cert)
+    server_cert = x509.load_der_x509_certificate(server_cert_der)
+    server_modulus, server_exponent = _get_modulus_and_exponent(server_cert)
+
+    h = hashlib.sha256()
+    h.update(bytes.fromhex(f"{client_modulus:X}"))
+    h.update(bytes.fromhex(f"0{client_exponent:X}"))
+    h.update(bytes.fromhex(f"{server_modulus:X}"))
+    h.update(bytes.fromhex(f"0{server_exponent:X}"))
+    h.update(bytes.fromhex(code[2:]))
+    return h.digest()
+
+
+def build_secret_vectors() -> dict:
+    client_cert_pem = (FIXTURES / "client_cert.pem").read_bytes()
+    client_key_pem = (FIXTURES / "client_key.pem").read_bytes()
+    server_cert_pem = (FIXTURES / "server_cert.pem").read_bytes()
+    server_cert_der = x509.load_pem_x509_certificate(server_cert_pem).public_bytes(
+        encoding=serialization.Encoding.DER
+    )
+
+    client_cert = x509.load_pem_x509_certificate(client_cert_pem)
+    server_cert = x509.load_der_x509_certificate(server_cert_der)
+
+    def nums(cert):
+        n, e = _get_modulus_and_exponent(cert)
+        return {"modulus_hex": f"{n:X}", "exponent_hex": f"{e:X}"}
+
+    codes = ["A1B2C3", "0F0F0F", "FFFFFF", "123456"]
+    return {
+        "_source": "androidtvremote2 v0.3.2 pairing.py::async_finish_pairing",
+        "generator": "tool/gen_vectors.py",
+        "fixtures": {
+            "client_cert_pem": "test/fixtures/client_cert.pem",
+            "client_key_pem": "test/fixtures/client_key.pem",
+            "server_cert_pem": "test/fixtures/server_cert.pem",
+        },
+        "client": nums(client_cert),
+        "server": nums(server_cert),
+        "server_cert_der_hex": server_cert_der.hex(),
+        "client_key_pem_head": client_key_pem.split(b"\n")[0].decode(),
+        "vectors": [
+            {
+                "code": code,
+                "secret_hex": reference_pairing_secret(
+                    client_cert_pem, server_cert_der, code
+                ).hex(),
+            }
+            for code in codes
+        ],
+    }
+
+
 def message_entry(name: str, msg) -> dict:
     payload = msg.SerializeToString()
     return {
@@ -190,6 +259,10 @@ def main() -> int:
     print(f"wrote {OUT} ({len(data['pairing_messages'])} pairing, "
           f"{len(data['remote_messages'])} remote, "
           f"{len(data['framing'])} framing, {len(data['streams'])} stream cases)")
+
+    secrets = build_secret_vectors()
+    SECRET_OUT.write_text(json.dumps(secrets, indent=2) + "\n")
+    print(f"wrote {SECRET_OUT} ({len(secrets['vectors'])} secret vectors)")
     return 0
 
 
