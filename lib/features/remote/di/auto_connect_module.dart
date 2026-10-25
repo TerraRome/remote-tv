@@ -1,0 +1,22 @@
+import 'package:injectable/injectable.dart';
+
+import '../data/auto_connect_gateways.dart';
+import '../presentation/bloc/auto_connect_engine.dart';
+
+/// Wires [AutoConnectEngine] from its three collaborators.
+///
+/// The engine itself is a plain class (no annotations) so it stays constructible
+/// in tests without a container.
+@module
+abstract class AutoConnectModule {
+  @lazySingleton
+  AutoConnectEngine autoConnectEngine(
+    HiveSavedTvGateway gateway,
+    AutoConnectConnector connector,
+    MdnsHostResolver resolver,
+  ) => AutoConnectEngine(
+    gateway: gateway,
+    connector: connector.connect,
+    resolver: resolver.resolve,
+  );
+}

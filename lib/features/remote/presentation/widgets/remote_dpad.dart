@@ -9,6 +9,7 @@ final class RemoteDpad extends StatelessWidget {
   final VoidCallback onBack;
   final VoidCallback onHome;
   final VoidCallback onMenu;
+  final bool enabled;
 
   const RemoteDpad({
     super.key,
@@ -20,13 +21,17 @@ final class RemoteDpad extends StatelessWidget {
     required this.onBack,
     required this.onHome,
     required this.onMenu,
+    this.enabled = true,
   });
 
   Widget _navButton(IconData icon, VoidCallback onPressed) {
     return SizedBox(
       width: 56,
       height: 56,
-      child: FilledButton.tonal(onPressed: onPressed, child: Icon(icon)),
+      child: FilledButton.tonal(
+        onPressed: enabled ? onPressed : null,
+        child: Icon(icon),
+      ),
     );
   }
 

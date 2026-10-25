@@ -53,7 +53,7 @@ final class _PairingViewState extends State<_PairingView> {
       body: BlocConsumer<PairingBloc, PairingState>(
         listener: (context, state) {
           if (state is PairingSuccess) {
-            context.push('/remote/${state.device.id}', extra: state.device);
+            context.go('/remote/${state.device.id}', extra: state.device);
           }
         },
         builder: (context, state) {

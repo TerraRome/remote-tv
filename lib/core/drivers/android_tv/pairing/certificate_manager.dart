@@ -120,4 +120,15 @@ final class CertificateManager {
     await _storage.delete(StorageKeys.androidTvHost(deviceId));
     await _secureStorage.delete(key: StorageKeys.androidTvPrivateKey(deviceId));
   }
+
+  /// Drop only the TV's certificate and the paired flag.
+  ///
+  /// Used by "Lupakan TV ini": our own client identity is shared by every TV, so
+  /// it must survive forgetting one of them.
+  Future<void> deleteServerCertificate(String deviceId) async {
+    await _storage.delete(StorageKeys.androidTvServerCertificate(deviceId));
+    await _storage.delete(StorageKeys.androidTvPaired(deviceId));
+    await _storage.delete(StorageKeys.androidTvHost(deviceId));
+    AppLogger.i('[cert] forgot TV certificate for $deviceId');
+  }
 }

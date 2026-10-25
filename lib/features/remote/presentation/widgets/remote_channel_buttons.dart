@@ -3,11 +3,13 @@ import 'package:flutter/material.dart';
 final class RemoteChannelButtons extends StatelessWidget {
   final VoidCallback onChannelUp;
   final VoidCallback onChannelDown;
+  final bool enabled;
 
   const RemoteChannelButtons({
     super.key,
     required this.onChannelUp,
     required this.onChannelDown,
+    this.enabled = true,
   });
 
   @override
@@ -18,13 +20,13 @@ final class RemoteChannelButtons extends StatelessWidget {
         IconButton(
           icon: const Icon(Icons.add),
           tooltip: 'Channel Up',
-          onPressed: onChannelUp,
+          onPressed: enabled ? onChannelUp : null,
         ),
         const SizedBox(width: 8),
         IconButton(
           icon: const Icon(Icons.remove),
           tooltip: 'Channel Down',
-          onPressed: onChannelDown,
+          onPressed: enabled ? onChannelDown : null,
         ),
       ],
     );

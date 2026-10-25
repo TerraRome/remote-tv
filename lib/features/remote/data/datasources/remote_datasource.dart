@@ -30,8 +30,9 @@ final class RemoteDatasource {
     );
   }
 
-  Future<void> _ensureConnected(TvDriver driver, TvDevice device) async {
-    await driver.connect(_toDriverDevice(device));
+  /// Connect (reconnect) to an already-paired TV. Never pairs.
+  Future<void> connect(TvDevice device) async {
+    await _getDriver().connect(_toDriverDevice(device));
   }
 
   Future<void> sendCommand(TvDevice device, RemoteCommand command) async {
@@ -40,7 +41,7 @@ final class RemoteDatasource {
       await driver.sendCommand(command);
     } catch (e, s) {
       AppLogger.w('[RemoteDatasource] send failed, reconnecting', e, s);
-      await _ensureConnected(driver, device);
+      await driver.connect(_toDriverDevice(device));
       await driver.sendCommand(command);
     }
   }

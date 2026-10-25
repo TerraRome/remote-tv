@@ -7,6 +7,7 @@ import '../../../drivers/models/driver_device.dart';
 import '../../../logger/app_logger.dart';
 import '../../discovery_provider.dart';
 import '../../models/discovery_protocol.dart';
+import '../../device_identity.dart';
 import 'mdns_record_parser.dart';
 import 'multicast_lock.dart';
 
@@ -143,7 +144,12 @@ class MdnsDiscoveryProvider implements DiscoveryProvider {
 
       final name = mdnsInstanceName(serviceName, androidTvMdnsServiceType);
       return DriverDevice(
-        id: 'android-tv-${ipAddress.replaceAll('.', '-').replaceAll(':', '-')}',
+        // Stable across DHCP changes: derived from the advertised MAC, not the IP.
+        id: androidTvDeviceId(
+          ipAddress: ipAddress,
+          instanceName: name,
+          bluetoothMac: txtData['bt'],
+        ),
         name: name,
         ipAddress: ipAddress,
         // The advertised port is 6466 (remote). Pairing uses 6467.

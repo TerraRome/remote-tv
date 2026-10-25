@@ -2,6 +2,8 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:injectable/injectable.dart';
 import '../../../../core/drivers/driver_exception.dart';
+import '../../../remote/data/saved_tv_store.dart';
+import '../../../remote/domain/entities/saved_tv.dart';
 import '../../domain/repositories/connection_repository.dart';
 import 'pairing_event.dart';
 import 'pairing_state.dart';
@@ -9,8 +11,10 @@ import 'pairing_state.dart';
 @injectable
 final class PairingBloc extends Bloc<PairingEvent, PairingState> {
   final ConnectionRepository _connectionRepository;
+  final SavedTvStore _savedTvStore;
 
-  PairingBloc(this._connectionRepository) : super(const PairingIdle()) {
+  PairingBloc(this._connectionRepository, this._savedTvStore)
+    : super(const PairingIdle()) {
     on<InitiatePairing>(_onInitiatePairing);
     on<EnterPin>(_onEnterPin);
     on<ConfirmPin>(_onConfirmPin);
@@ -60,6 +64,19 @@ final class PairingBloc extends Bloc<PairingEvent, PairingState> {
         await _connectionRepository.submitPin(
           currentState.sessionId,
           event.pin,
+        );
+        // Remember this TV so the next launch goes straight to the remote.
+        await _savedTvStore.write(
+          SavedTv(
+            id: currentState.device.id,
+            name: currentState.device.name,
+            host: currentState.device.ipAddress,
+            port: currentState.device.port == 0
+                ? 6466
+                : currentState.device.port,
+            paired: true,
+            lastConnectedAt: DateTime.now(),
+          ),
         );
         emit(PairingSuccess(currentState.device));
       } catch (error) {

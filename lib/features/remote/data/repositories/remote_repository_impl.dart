@@ -11,6 +11,9 @@ final class RemoteRepositoryImpl implements RemoteRepository {
   RemoteRepositoryImpl(this._datasource);
 
   @override
+  Future<void> connect(TvDevice device) => _datasource.connect(device);
+
+  @override
   Future<void> sendCommand(TvDevice device, RemoteCommand command) async {
     await _datasource.sendCommand(device, command);
   }
