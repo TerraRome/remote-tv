@@ -82,7 +82,7 @@
 - [x] Connection state stream (TvConnectionState)
 - [x] Retry-safe connect (3 attempts, 2s delay)
 - [x] Default port 6466 (not ADB 5555)
-- [ ] Auto reconnect
+- [x] Auto reconnect (tests only; not verified on a real TV)
 
 ## UI
 
@@ -149,7 +149,7 @@
 - [x] Favorites page
 - [x] Favorites datasource
 - [x] Remember paired TVs (scaffolded)
-- [ ] Auto reconnect
+- [x] Auto reconnect (tests only; not verified on a real TV)
 - [ ] Better animations
 - [ ] Material 3 polish
 - [ ] Tablet layout

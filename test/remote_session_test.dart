@@ -153,10 +153,9 @@ void main() {
   });
 
   group('AndroidTvRemoteSession failures', () {
-    test('TV closing the connection means pair again', () async {
-      // TV accepts TLS then hangs up after remote_configure, before remote_start.
+    test('TV closing before any message means pair again', () async {
       final transport = _FakeTransport(
-        responses: serverFrames().sublist(0, 1),
+        responses: const [],
         closeAfterDelivery: true,
       );
       final session = newSession(transport);
@@ -172,6 +171,20 @@ void main() {
         ),
       );
       expect(session.stage, AndroidTvRemoteStage.failed);
+      await session.close();
+    });
+
+    test('TV closing after a message is a connection error', () async {
+      final transport = _FakeTransport(
+        responses: serverFrames().sublist(0, 1),
+        closeAfterDelivery: true,
+      );
+      final session = newSession(transport);
+
+      await expectLater(
+        session.start(host: 'tv.local', port: 6466),
+        throwsA(isA<DriverConnectionException>()),
+      );
       await session.close();
     });
 
@@ -257,6 +270,100 @@ void main() {
       await session.close();
     });
   });
+
+  group('AndroidTvRemoteSession after ready', () {
+    final closed = <DriverException>[];
+    setUp(closed.clear);
+
+    Future<AndroidTvRemoteSession> ready(
+      _FakeTransport transport, {
+      Duration keepaliveTimeout = const Duration(seconds: 20),
+    }) async {
+      final session = newSession(transport, keepaliveTimeout: keepaliveTimeout)
+        ..onClosed = closed.add;
+      await session.start(host: 'tv.local', port: 6466);
+      return session;
+    }
+
+    Future<void> expectDead(AndroidTvRemoteSession session) async {
+      expect(closed, [isA<DriverConnectionException>()]);
+      expect(session.stage, isNot(AndroidTvRemoteStage.ready));
+      await expectLater(
+        session.sendKeyCode(3),
+        throwsA(isA<DriverConnectionException>()),
+      );
+    }
+
+    test('a failing connection is reported once', () async {
+      final transport = _FakeTransport(responses: serverFrames());
+      final session = await ready(transport);
+
+      transport.failWith(StateError('socket died'));
+      transport.failWith(StateError('again'));
+      await Future<void>.delayed(Duration.zero);
+
+      await expectDead(session);
+    });
+
+    test('a closed connection is reported', () async {
+      final transport = _FakeTransport(responses: serverFrames());
+      final session = await ready(transport);
+
+      await transport.disconnect();
+      await Future<void>.delayed(Duration.zero);
+
+      await expectDead(session);
+    });
+
+    test('silence is reported', () async {
+      final transport = _FakeTransport(responses: serverFrames());
+      final session = await ready(
+        transport,
+        keepaliveTimeout: const Duration(milliseconds: 50),
+      );
+      expect(session.lastReceivedAt, isNotNull);
+
+      await Future<void>.delayed(const Duration(milliseconds: 200));
+
+      await expectDead(session);
+    });
+
+    test('a failed send reaches the caller and ends the session', () async {
+      final transport = _FakeTransport(responses: serverFrames());
+      final session = await ready(transport);
+      await Future<void>.delayed(const Duration(milliseconds: 50));
+      transport.sendError = const DriverConnectionException('broken pipe');
+
+      await expectLater(
+        session.sendKeyCode(3),
+        throwsA(isA<DriverConnectionException>()),
+      );
+
+      await expectDead(session);
+    });
+
+    test('a failed ping reply is not an unhandled error', () async {
+      final transport = _FakeTransport(responses: serverFrames());
+      final session = await ready(transport);
+      transport.sendError = const DriverConnectionException('broken pipe');
+
+      transport.pushServerFrame(
+        RemoteMessage(remotePingRequest: RemotePingRequest(val1: 9)),
+      );
+      await Future<void>.delayed(const Duration(milliseconds: 50));
+
+      await expectDead(session);
+    });
+
+    test('closing it ourselves is not reported', () async {
+      final transport = _FakeTransport(responses: serverFrames());
+      final session = await ready(transport);
+
+      await session.close();
+
+      expect(closed, isEmpty);
+    });
+  });
 }
 
 final class _FakeTransport implements AndroidTvTransport {
@@ -275,6 +382,9 @@ final class _FakeTransport implements AndroidTvTransport {
   final List<Uint8List> sentRaw = [];
 
   List<String> get sentTypes => [for (final m in sent) _typeOf(m)];
+
+  /// When set, every send fails with it.
+  DriverException? sendError;
 
   /// Push one more message as if the TV had sent it.
   void pushServerFrame(RemoteMessage message) {
@@ -326,6 +436,7 @@ final class _FakeTransport implements AndroidTvTransport {
 
   @override
   Future<void> send(Uint8List data) async {
+    if (sendError case final error?) throw error;
     sentRaw.add(data);
     final payloads = AndroidTvMessageCodec().addChunk(data);
     expect(payloads, hasLength(1), reason: 'one frame per send');

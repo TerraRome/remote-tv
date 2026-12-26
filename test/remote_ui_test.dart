@@ -1,7 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:remote/core/enums/remote_command.dart';
-import 'package:remote/features/discovery/domain/entities/tv_device.dart';
+import 'package:remote/features/remote/data/auto_connect_gateways.dart';
+import 'package:remote/features/remote/data/saved_tv_store.dart';
+import 'package:remote/features/remote/presentation/bloc/auto_connect_engine.dart';
 import 'package:remote/features/remote/domain/repositories/remote_repository.dart';
 import 'package:remote/features/remote/presentation/bloc/remote_bloc.dart';
 import 'package:remote/features/remote/presentation/bloc/remote_event.dart';
@@ -10,6 +12,9 @@ import 'package:remote/features/remote/presentation/widgets/remote_dpad.dart';
 import 'package:remote/features/remote/presentation/widgets/remote_rocker.dart';
 import 'package:remote/features/remote/presentation/widgets/remote_round_button.dart';
 import 'package:remote/features/remote/presentation/widgets/remote_sheets.dart';
+
+import 'fake_link.dart';
+import 'fake_storage.dart';
 
 void main() {
   Widget host(Widget child) => MaterialApp(
@@ -257,8 +262,15 @@ void main() {
     test(
       'a press while not ready reports why instead of dropping it',
       () async {
-        final bloc = RemoteBloc(_NoopRemoteRepository(), (_) async {});
-        expect(bloc.state.status, RemoteConnectionStatus.disconnected);
+        final engine = AutoConnectEngine(
+          gateway: HiveSavedTvGateway(
+            SavedTvStore(storage: FakeStorage().storage),
+          ),
+          link: FakeLink(),
+          resolver: (_) async => null,
+        );
+        final bloc = RemoteBloc(engine, _NoopRemoteRepository(), (_) async {});
+        expect(bloc.state.status, RemoteConnectionStatus.connecting);
 
         final states = <RemoteState>[];
         final sub = bloc.stream.listen(states.add);
@@ -279,8 +291,5 @@ void main() {
 
 final class _NoopRemoteRepository implements RemoteRepository {
   @override
-  Future<void> connect(TvDevice device) async {}
-
-  @override
-  Future<void> sendCommand(TvDevice device, RemoteCommand command) async {}
+  Future<void> sendCommand(RemoteCommand command) async {}
 }

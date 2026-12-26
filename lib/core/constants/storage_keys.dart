@@ -26,6 +26,14 @@ final class StorageKeys {
   static String androidTvHost(String deviceId) =>
       'android_tv.device.$deviceId.host';
 
+  /// The device id of an [androidTvPaired] key, or null for any other key.
+  static String? pairedDeviceId(String key) =>
+      RegExp(r'^android_tv\.device\.(.+)\.paired$').firstMatch(key)?.group(1);
+
+  // ── Saved TVs ──
+  /// JSON list, most recently connected first.
+  static const String savedTvs = 'saved_tvs';
+
   // ── Last connected device ──
   static const String lastConnectedTv = 'last_connected_tv';
 

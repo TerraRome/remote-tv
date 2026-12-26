@@ -32,6 +32,13 @@ lib/
 ## Routing
 
 - go_router with declarative route configuration
+- `/` redirects to `/remote` when there is a saved TV, otherwise `/discovery`
+
+## Connection Ownership
+
+- `AutoConnectEngine` is the only thing that opens a remote connection
+- `RemoteBloc` mirrors its state and sends keys; the app lifecycle observer
+  suspends and resumes it
 
 ## Local Storage
 

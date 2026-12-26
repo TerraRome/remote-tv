@@ -18,7 +18,8 @@ final class DiscoveryEmpty extends DiscoveryState {
 
 final class DiscoveryLoaded extends DiscoveryState {
   final List<TvDevice> devices;
-  const DiscoveryLoaded(this.devices);
+  final bool scanning;
+  const DiscoveryLoaded(this.devices, {this.scanning = false});
 }
 
 final class DiscoveryError extends DiscoveryState {

@@ -209,8 +209,8 @@ final class AndroidTvPairingSession {
     final normalized = code.trim().toUpperCase();
     if (!_isSixHexSymbols(normalized)) {
       // Reference rejects this without touching the wire.
-      throw DriverPairingException(
-        'Pairing code must be exactly 6 hexadecimal symbols, got "$code"',
+      throw const DriverPairingException(
+        'Pairing code must be exactly 6 hexadecimal symbols',
       );
     }
 
@@ -246,9 +246,7 @@ final class AndroidTvPairingSession {
 
     if (!PairingSecret.matchesCodePrefix(secret, normalized)) {
       // The reference raises InvalidAuth here and never sends a secret.
-      AppLogger.w(
-        '[pair] code $normalized does not match the certificate pair',
-      );
+      AppLogger.w('[pair] the code does not match the certificate pair');
       _stage = AndroidTvPairingStage.failed;
       await _closeAfterRejection();
       throw const DriverPairingException(

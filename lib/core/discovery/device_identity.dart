@@ -6,8 +6,43 @@
 /// a new address.
 library;
 
+import 'package:basic_utils/basic_utils.dart';
+
 /// Prefix shared by every Android TV device id.
 const String androidTvIdPrefix = 'android-tv-';
+
+final RegExp _mac = RegExp(r'^[0-9a-f]{2}([:-][0-9a-f]{2}){5}$');
+
+// Android reports these instead of the real address to unprivileged callers.
+const _placeholderMacs = {'00:00:00:00:00:00', '02:00:00:00:00:00'};
+
+/// Lowercase `aa:bb:cc:dd:ee:ff`, or null for malformed and placeholder values.
+String? normalizeMac(String? value) {
+  final mac = value?.trim().toLowerCase();
+  if (mac == null || !_mac.hasMatch(mac)) return null;
+  final normalized = mac.replaceAll('-', ':');
+  return _placeholderMacs.contains(normalized) ? null : normalized;
+}
+
+/// Whether [id] was built from a hardware address rather than a name or IP.
+bool isMacBasedId(String id) =>
+    id.startsWith(androidTvIdPrefix) &&
+    normalizeMac(id.substring(androidTvIdPrefix.length)) != null;
+
+/// The MAC at the end of a TV certificate's `atvremote/.../<mac>` common name.
+String? macFromCommonName(String cn) => normalizeMac(cn.split('/').last);
+
+/// [macFromCommonName] of a PEM certificate; null when it cannot be parsed.
+String? macFromCertificatePem(String pem) {
+  try {
+    final cn = X509Utils.x509CertificateFromPem(
+      pem,
+    ).tbsCertificate?.subject['2.5.4.3'];
+    return cn == null ? null : macFromCommonName(cn);
+  } catch (_) {
+    return null;
+  }
+}
 
 /// Builds a device id that does not change when the address does.
 ///
@@ -25,8 +60,8 @@ String androidTvDeviceId({
   String? instanceName,
   String? bluetoothMac,
 }) {
-  final mac = bluetoothMac?.trim();
-  if (mac != null && mac.isNotEmpty) {
+  final mac = normalizeMac(bluetoothMac);
+  if (mac != null) {
     return '$androidTvIdPrefix${_slug(mac)}';
   }
   final name = instanceName?.trim();

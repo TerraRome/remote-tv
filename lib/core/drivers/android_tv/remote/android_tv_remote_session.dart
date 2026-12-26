@@ -23,7 +23,9 @@ enum AndroidTvRemoteStage {
   /// `remote_start` received; the TV accepts commands. Pings are answered.
   ready,
 
-  /// Terminal failure; see the exception thrown by [AndroidTvRemoteSession.start].
+  /// Terminal failure: of the handshake (thrown by
+  /// [AndroidTvRemoteSession.start]) or later (see
+  /// [AndroidTvRemoteSession.onClosed]).
   failed,
 }
 
@@ -78,6 +80,14 @@ final class AndroidTvRemoteSession {
   /// Called with a human-readable description of every message, both directions.
   final void Function(String direction, String description)? onMessage;
 
+  /// Called once if a ready session dies on its own, never after [close].
+  void Function(DriverException reason)? onClosed;
+
+  /// When the TV was last heard from.
+  DateTime? get lastReceivedAt => _lastReceivedAt;
+  DateTime? _lastReceivedAt;
+  bool _receivedMessage = false;
+
   final _codec = AndroidTvMessageCodec();
   StreamSubscription<Uint8List>? _subscription;
 
@@ -126,6 +136,13 @@ final class AndroidTvRemoteSession {
       _stage = AndroidTvRemoteStage.connecting;
       AppLogger.i('[remote] connecting to $host:$port');
       await _transport.connect(host, port);
+      // close() during the connect could not reach the socket yet.
+      if (_closed) {
+        await _transport.disconnect();
+        throw const DriverConnectionException(
+          'Session closed while connecting',
+        );
+      }
       _subscription = _transport.incomingMessages.listen(
         _onChunk,
         onError: _onTransportError,
@@ -141,6 +158,9 @@ final class AndroidTvRemoteSession {
       // answers it whenever it arrives. Wait for remote_start, answering
       // anything else that shows up in between.
       final started = await _awaitRemoteStart();
+      if (_failure case final failure?) {
+        throw _stageError('ready', failure);
+      }
 
       isOn = started.remoteStart.started;
       _stage = AndroidTvRemoteStage.ready;
@@ -162,7 +182,11 @@ final class AndroidTvRemoteSession {
     _idleTimer?.cancel();
     await _subscription?.cancel();
     _subscription = null;
+    final waiter = _waiter;
     _waiter = null;
+    if (waiter != null && !waiter.isCompleted) {
+      waiter.completeError(const DriverConnectionException('Session closed'));
+    }
     await _transport.disconnect();
   }
 
@@ -233,7 +257,7 @@ final class AndroidTvRemoteSession {
         ),
       ),
     );
-    unawaited(_send(reply));
+    _reply(reply);
   }
 
   /// Wait for `remote_start`, answering `remote_set_active` and pings meanwhile.
@@ -252,11 +276,9 @@ final class AndroidTvRemoteSession {
 
       if (message.hasRemoteSetActive()) {
         // Reference: echo back the feature set we are using.
-        unawaited(
-          _send(
-            RemoteMessage(
-              remoteSetActive: RemoteSetActive(active: _activeFeatures),
-            ),
+        _reply(
+          RemoteMessage(
+            remoteSetActive: RemoteSetActive(active: _activeFeatures),
           ),
         );
       } else if (message.hasRemotePingRequest()) {
@@ -275,9 +297,7 @@ final class AndroidTvRemoteSession {
   void _answerPing(RemoteMessage request) {
     final val1 = request.remotePingRequest.val1;
     _pingsAnswered++;
-    unawaited(
-      _send(RemoteMessage(remotePingResponse: RemotePingResponse(val1: val1))),
-    );
+    _reply(RemoteMessage(remotePingResponse: RemotePingResponse(val1: val1)));
   }
 
   /// Handle messages that arrive after [AndroidTvRemoteStage.ready].
@@ -312,11 +332,18 @@ final class AndroidTvRemoteSession {
     try {
       await _transport.send(_codec.encodeFrame(bytes));
     } on DriverException catch (e) {
-      if (!_closed) _fail(e);
+      _fail(e);
+      rethrow;
     }
   }
 
+  /// Protocol replies have no caller to tell; [_send] already failed the
+  /// session.
+  void _reply(RemoteMessage message) =>
+      unawaited(_send(message).catchError((Object _) {}));
+
   void _onChunk(Uint8List chunk) {
+    _lastReceivedAt = DateTime.now();
     _resetIdleTimer();
     final List<Uint8List> payloads;
     try {
@@ -340,6 +367,7 @@ final class AndroidTvRemoteSession {
         return;
       }
       AppLogger.d('[remote] <- ${describe(message)}');
+      _receivedMessage = true;
       onMessage?.call('<-', describe(message));
 
       if (_stage == AndroidTvRemoteStage.ready) {
@@ -371,10 +399,14 @@ final class AndroidTvRemoteSession {
 
   void _onTransportDone() {
     AppLogger.d('[remote] transport closed');
+    // A TV that refuses our certificate (TLS 1.3) just hangs up, without ever
+    // having said anything.
     _fail(
-      const DriverPairingRequiredException(
-        'The TV closed the connection. If this keeps happening, pair again.',
-      ),
+      _receivedMessage
+          ? const DriverConnectionException('The TV closed the connection')
+          : const DriverPairingRequiredException(
+              'The TV closed the connection. Pair again.',
+            ),
     );
   }
 
@@ -386,6 +418,12 @@ final class AndroidTvRemoteSession {
     _waiter = null;
     if (waiter != null && !waiter.isCompleted) {
       waiter.completeError(error, StackTrace.current);
+    }
+    if (_stage == AndroidTvRemoteStage.ready) {
+      _stage = AndroidTvRemoteStage.failed;
+      // Deferred: we may be inside one of the transport's own events.
+      unawaited(Future.microtask(_transport.disconnect));
+      onClosed?.call(error);
     }
   }
 
@@ -430,7 +468,7 @@ final class AndroidTvRemoteSession {
       AppLogger.w(
         '[remote] no traffic for ${keepaliveTimeout.inSeconds}s; closing',
       );
-      unawaited(close());
+      _fail(const DriverConnectionException('No traffic from the TV'));
     });
   }
 

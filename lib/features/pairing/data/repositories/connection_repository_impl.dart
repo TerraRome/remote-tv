@@ -48,7 +48,7 @@ final class ConnectionRepositoryImpl implements ConnectionRepository {
     try {
       final session = await _datasource.startPairing(device);
       debugPrint(
-        '[ConnRepoImpl] startPairing OK sessionId=${session.sessionId} pin=${session.pin}',
+        '[ConnRepoImpl] startPairing OK sessionId=${session.sessionId}',
       );
       return session;
     } catch (e) {
@@ -59,7 +59,7 @@ final class ConnectionRepositoryImpl implements ConnectionRepository {
 
   @override
   Future<bool> submitPin(String sessionId, String pin) async {
-    debugPrint('[ConnRepoImpl] submitPin sessionId=$sessionId pin=$pin');
+    debugPrint('[ConnRepoImpl] submitPin sessionId=$sessionId');
     try {
       final result = await _datasource.submitPin(sessionId, pin);
       debugPrint('[ConnRepoImpl] submitPin OK result=$result');

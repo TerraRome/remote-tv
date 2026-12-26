@@ -4,8 +4,14 @@ import '../../domain/entities/tv_device.dart';
 final class DiscoveryTile extends StatelessWidget {
   final TvDevice device;
   final VoidCallback? onTap;
+  final bool saved;
 
-  const DiscoveryTile({super.key, required this.device, this.onTap});
+  const DiscoveryTile({
+    super.key,
+    required this.device,
+    this.onTap,
+    this.saved = false,
+  });
 
   @override
   Widget build(BuildContext context) {
@@ -18,6 +24,13 @@ final class DiscoveryTile extends StatelessWidget {
         subtitle: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
+            if (saved)
+              Text(
+                'Tersimpan',
+                style: theme.textTheme.labelMedium?.copyWith(
+                  color: theme.colorScheme.primary,
+                ),
+              ),
             if (device.manufacturer != null)
               Text(device.manufacturer!, style: theme.textTheme.bodySmall),
             Text(

@@ -1,6 +1,7 @@
 import 'package:flutter/foundation.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:injectable/injectable.dart';
+import '../../../../core/discovery/providers/manual/manual_address.dart';
 import '../../../../core/drivers/driver_exception.dart';
 import '../../../remote/data/saved_tv_store.dart';
 import '../../../remote/domain/entities/saved_tv.dart';
@@ -34,7 +35,7 @@ final class PairingBloc extends Bloc<PairingEvent, PairingState> {
       debugPrint('[PairingBloc] calling startPairing...');
       final session = await _connectionRepository.startPairing(event.device);
       debugPrint(
-        '[PairingBloc] startPairing returned sessionId=${session.sessionId} pin=${session.pin}',
+        '[PairingBloc] startPairing returned sessionId=${session.sessionId}',
       );
       emit(
         PairingAwaitingPin(
@@ -66,19 +67,21 @@ final class PairingBloc extends Bloc<PairingEvent, PairingState> {
           event.pin,
         );
         // Remember this TV so the next launch goes straight to the remote.
-        await _savedTvStore.write(
-          SavedTv(
-            id: currentState.device.id,
-            name: currentState.device.name,
-            host: currentState.device.ipAddress,
-            port: currentState.device.port == 0
-                ? 6466
-                : currentState.device.port,
-            paired: true,
-            lastConnectedAt: DateTime.now(),
-          ),
+        final device = currentState.device;
+        final known = _savedTvStore.byId(device.id);
+        final tv = SavedTv(
+          id: device.id,
+          // Do not replace a real name with a typed-in address.
+          name: known != null && normalizeIpv4(known.name) == null
+              ? known.name
+              : device.name,
+          host: device.ipAddress,
+          port: device.port == 0 ? 6466 : device.port,
+          paired: true,
+          lastConnectedAt: DateTime.now(),
         );
-        emit(PairingSuccess(currentState.device));
+        await _savedTvStore.write(tv);
+        emit(PairingSuccess(tv));
       } catch (error) {
         // A rejected code kills the session: the TV now shows a new one.
         emit(

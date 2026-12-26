@@ -4,11 +4,10 @@ import '../../../../core/drivers/android_tv/pairing/certificate_manager.dart';
 import '../../../../core/logger/app_logger.dart';
 import '../../data/saved_tv_store.dart';
 
-/// "Lupakan TV ini": drop the remembered TV and the TV's certificate.
+/// "Lupakan TV ini": drop everything stored for one TV.
 ///
-/// The *client* certificate is deliberately kept: it is this installation's
-/// identity, reused for every TV, and re-pairing a forgotten TV would otherwise
-/// have to mint a new key pair for no reason.
+/// That includes the client identity: it is per TV, and keeping a certificate
+/// whose private key was lost would block pairing again.
 @lazySingleton
 final class ForgetTv {
   ForgetTv(this._store, this._certificates);
@@ -18,7 +17,12 @@ final class ForgetTv {
 
   Future<void> call(String deviceId) async {
     AppLogger.i('[forget] forgetting $deviceId');
-    await _certificates.deleteServerCertificate(deviceId);
-    await _store.clear();
+    // Credentials first: a leftover paired flag would make the next migration
+    // list the TV again.
+    try {
+      await _certificates.delete(deviceId);
+    } finally {
+      await _store.remove(deviceId);
+    }
   }
 }

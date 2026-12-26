@@ -71,3 +71,13 @@ Previously: infinite spinner.
 
 **Milestone 7** — Real Android TV driver communication.
 Unblocks entire remote-control functionality.
+
+---
+
+## 2026-12-26 — Pair once, then always connect (`docs/specs/pair-once-flow.md`)
+
+- One owner of the connection (`AutoConnectEngine`); remote shows connecting,
+  unreachable and rejected states; saved TVs listed first; boot screen removed.
+- `flutter analyze` clean; test suite passes.
+- Open: nothing verified on a real TV or phone (see "Reconnect and rejection" in
+  `docs/PAIRING_BEHAVIOUR.md`); waiting for approval.

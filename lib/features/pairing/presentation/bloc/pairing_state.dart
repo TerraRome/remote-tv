@@ -1,4 +1,5 @@
 import '../../../discovery/domain/entities/tv_device.dart';
+import '../../../remote/domain/entities/saved_tv.dart';
 
 sealed class PairingState {
   const PairingState();
@@ -36,8 +37,8 @@ final class PairingVerifying extends PairingState {
 }
 
 final class PairingSuccess extends PairingState {
-  final TvDevice device;
-  const PairingSuccess(this.device);
+  final SavedTv tv;
+  const PairingSuccess(this.tv);
 }
 
 final class PairingError extends PairingState {

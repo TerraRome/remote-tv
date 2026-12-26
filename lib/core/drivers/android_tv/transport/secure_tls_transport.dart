@@ -31,11 +31,11 @@ final class SecureTlsTransport implements AndroidTvTransport {
 
   SecureSocket? _socket;
   StreamSubscription<Uint8List>? _subscription;
-  final _messageController = StreamController<Uint8List>.broadcast();
 
-  /// Only set by [dispose]. A plain [disconnect] leaves the stream open so the
-  /// transport can be reconnected; closing it there would make the next
-  /// `_messageController.add` throw "Cannot add new event after close".
+  // Single-subscription, so an error or close that beats the owner's listen()
+  // is buffered. One per connection.
+  var _messageController = StreamController<Uint8List>();
+  Future<void> _sendQueue = Future.value();
   bool _disposed = false;
 
   @override
@@ -44,6 +44,8 @@ final class SecureTlsTransport implements AndroidTvTransport {
   @override
   Uint8List? get serverCertificateDer => _socket?.peerCertificate?.der;
 
+  /// Messages of the current connection; subscribe after [connect]. Done means
+  /// the TV closed it.
   @override
   Stream<Uint8List> get incomingMessages => _messageController.stream;
 
@@ -51,6 +53,8 @@ final class SecureTlsTransport implements AndroidTvTransport {
   Future<void> connect(String host, int port) async {
     if (_disposed) throw StateError('Transport disposed');
     await disconnect();
+    unawaited(_messageController.close());
+    final messages = _messageController = StreamController<Uint8List>();
 
     final context = SecurityContext(withTrustedRoots: false)
       ..useCertificateChainBytes(utf8.encode(clientCertificatePem))
@@ -73,53 +77,73 @@ final class SecureTlsTransport implements AndroidTvTransport {
         'TLS connect to $host:$port failed: ${e.message}',
         cause: e,
       );
-    } on HandshakeException catch (e) {
-      throw DriverConnectionException(
-        'TLS handshake with $host:$port failed: ${e.message}',
-        cause: e,
-      );
+    } on TlsException catch (e) {
+      throw tlsError(e, 'TLS handshake with $host:$port failed');
     }
 
     _socket = socket;
+    socket.done.ignore(); // send() reports write failures
     _subscription = socket.listen(
       (data) {
-        if (!_messageController.isClosed) {
-          _messageController.add(Uint8List.fromList(data));
-        }
+        if (!messages.isClosed) messages.add(Uint8List.fromList(data));
       },
       onError: (Object error, StackTrace stackTrace) {
         AppLogger.e('[TLS] socket error', error, stackTrace);
-        if (!_messageController.isClosed) {
-          _messageController.addError(error, stackTrace);
-        }
+        if (messages.isClosed) return;
+        messages.addError(
+          error is TlsException
+              ? tlsError(error, 'TLS error')
+              : DriverConnectionException(
+                  'Socket error: $error',
+                  cause: error is Exception ? error : null,
+                ),
+          stackTrace,
+        );
       },
       onDone: () {
         AppLogger.d('[TLS] peer closed the connection');
         _socket = null;
-        // Do NOT close _messageController: the owner may reconnect this
-        // transport, and a closed controller cannot be added to again.
-        if (!_messageController.isClosed) {
-          _messageController.addError(
-            const DriverConnectionException('Connection closed by the TV'),
-          );
-        }
+        socket.destroy();
+        unawaited(messages.close());
       },
       cancelOnError: false,
     );
     AppLogger.i('[TLS] connected to $host:$port');
   }
 
+  /// A TV that refuses our client certificate says so with a TLS alert; any
+  /// other TLS failure is an ordinary connection problem. Public for its test.
+  static DriverException tlsError(TlsException error, String context) {
+    final rejected = RegExp(
+      r'ALERT_\w*(CERTIFICATE|UNKNOWN_CA|ACCESS_DENIED)',
+    ).hasMatch('$error');
+    return rejected
+        ? DriverPairingRequiredException('$context: $error', cause: error)
+        : DriverConnectionException('$context: $error', cause: error);
+  }
+
   @override
-  Future<void> send(Uint8List data) async {
+  Future<void> send(Uint8List data) {
+    // The socket rejects add() while a flush is running, so sends take turns.
+    final sent = _sendQueue.then((_) => _write(data));
+    _sendQueue = sent.catchError((Object _) {});
+    return sent;
+  }
+
+  Future<void> _write(Uint8List data) async {
     final socket = _socket;
     if (socket == null) {
       throw const DriverConnectionException('Cannot send: not connected');
     }
     try {
       socket.add(data);
-      await socket.flush();
-    } on SocketException catch (e) {
-      throw DriverConnectionException('Send failed: ${e.message}', cause: e);
+      // A socket destroyed mid-flush never completes it.
+      await socket.flush().timeout(connectTimeout);
+    } catch (e) {
+      throw DriverConnectionException(
+        'Send failed: $e',
+        cause: e is Exception ? e : null,
+      );
     }
   }
 
@@ -127,21 +151,16 @@ final class SecureTlsTransport implements AndroidTvTransport {
   Future<void> disconnect() async {
     await _subscription?.cancel();
     _subscription = null;
-    final socket = _socket;
+    // Not close(): that waits on a dead network and throws during a flush.
+    _socket?.destroy();
     _socket = null;
-    if (socket != null) {
-      try {
-        await socket.close();
-      } on SocketException catch (e) {
-        AppLogger.w('[TLS] close failed: ${e.message}');
-      }
-    }
   }
 
   /// Releases the byte stream. Call once, when the owner is done for good.
   Future<void> dispose() async {
     _disposed = true;
     await disconnect();
-    await _messageController.close();
+    // Not awaited: it never completes if nobody listened.
+    unawaited(_messageController.close());
   }
 }

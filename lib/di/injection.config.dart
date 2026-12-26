@@ -24,6 +24,7 @@ import '../core/drivers/android_tv/android_tv_driver.dart' as _i842;
 import '../core/drivers/android_tv/pairing/certificate_manager.dart' as _i881;
 import '../core/drivers/android_tv/protocol/android_tv_message_codec.dart'
     as _i12;
+import '../core/drivers/android_tv/transport/tv_mac_probe.dart' as _i700;
 import '../core/drivers/di/drivers_module.dart' as _i562;
 import '../core/drivers/driver_registry.dart' as _i605;
 import '../core/storage/storage_module.dart' as _i624;
@@ -47,14 +48,15 @@ import '../features/pairing/domain/repositories/connection_repository.dart'
 import '../features/pairing/presentation/bloc/pairing_bloc.dart' as _i679;
 import '../features/remote/data/auto_connect_gateways.dart' as _i360;
 import '../features/remote/data/datasources/remote_datasource.dart' as _i223;
+import '../features/remote/data/known_tv_resolver.dart' as _i1036;
 import '../features/remote/data/repositories/remote_repository_impl.dart'
     as _i386;
+import '../features/remote/data/saved_tv_migration.dart' as _i1021;
 import '../features/remote/data/saved_tv_store.dart' as _i142;
 import '../features/remote/di/auto_connect_module.dart' as _i376;
 import '../features/remote/di/remote_bloc_module.dart' as _i462;
 import '../features/remote/domain/repositories/remote_repository.dart' as _i718;
 import '../features/remote/domain/use_cases/forget_tv.dart' as _i1057;
-import '../features/remote/presentation/bloc/auto_connect_bloc.dart' as _i763;
 import '../features/remote/presentation/bloc/auto_connect_engine.dart' as _i511;
 import '../features/remote/presentation/bloc/remote_bloc.dart' as _i976;
 
@@ -68,12 +70,9 @@ extension GetItInjectableX on _i174.GetIt {
     final discoveryModule = _$DiscoveryModule();
     final storageModule = _$StorageModule();
     final driversModule = _$DriversModule();
-    final remoteBlocModule = _$RemoteBlocModule();
     final autoConnectModule = _$AutoConnectModule();
+    final remoteBlocModule = _$RemoteBlocModule();
     gh.factory<_i920.DriverDeviceMapper>(() => _i920.DriverDeviceMapper());
-    gh.singleton<_i12.AndroidTvMessageCodec>(
-      () => _i12.AndroidTvMessageCodec(),
-    );
     gh.singleton<_i60.ManualDiscoveryProvider>(
       () => discoveryModule.manualDiscoveryProvider,
     );
@@ -86,7 +85,11 @@ extension GetItInjectableX on _i174.GetIt {
     gh.singleton<_i418.DiscoveryService>(
       () => discoveryModule.discoveryService,
     );
+    gh.singleton<_i12.AndroidTvMessageCodec>(
+      () => _i12.AndroidTvMessageCodec(),
+    );
     gh.singleton<_i468.StorageService>(() => _i468.StorageService());
+    gh.lazySingleton<_i700.TvMacProbe>(() => _i700.TvMacProbe());
     gh.lazySingleton<_i558.FlutterSecureStorage>(
       () => storageModule.secureStorage(),
     );
@@ -116,6 +119,13 @@ extension GetItInjectableX on _i174.GetIt {
         gh<_i881.CertificateManager>(),
       ),
     );
+    gh.lazySingleton<_i1036.KnownTvResolver>(
+      () => _i1036.KnownTvResolver(
+        gh<_i142.SavedTvStore>(),
+        gh<_i881.CertificateManager>(),
+        gh<_i700.TvMacProbe>(),
+      ),
+    );
     gh.singleton<_i145.AndroidTvConnectionManager>(
       () => _i145.AndroidTvConnectionManager(
         certificates: gh<_i881.CertificateManager>(),
@@ -125,11 +135,16 @@ extension GetItInjectableX on _i174.GetIt {
       () => _i842.AndroidTvDriver(gh<_i145.AndroidTvConnectionManager>()),
       instanceName: 'android_tv',
     );
-    gh.lazySingleton<_i360.AutoConnectConnector>(
-      () => _i360.AutoConnectConnector(
-        gh<_i145.AndroidTvConnectionManager>(),
+    gh.lazySingleton<_i1021.SavedTvMigration>(
+      () => _i1021.SavedTvMigration(
         gh<_i142.SavedTvStore>(),
+        gh<_i468.StorageService>(),
+        gh<_i881.CertificateManager>(),
+        gh<_i558.FlutterSecureStorage>(),
       ),
+    );
+    gh.lazySingleton<_i360.AutoConnectConnector>(
+      () => _i360.AutoConnectConnector(gh<_i145.AndroidTvConnectionManager>()),
     );
     gh.lazySingleton<_i605.DriverRegistry>(
       () => driversModule.driverRegistry(
@@ -164,26 +179,16 @@ extension GetItInjectableX on _i174.GetIt {
         gh<_i142.SavedTvStore>(),
       ),
     );
-    gh.factory<_i637.WatchDiscoveredTvs>(
-      () => _i637.WatchDiscoveredTvs(gh<_i742.DiscoveryRepository>()),
-    );
     gh.factory<_i331.DiscoverTvs>(
       () => _i331.DiscoverTvs(gh<_i742.DiscoveryRepository>()),
     );
-    gh.factory<_i976.RemoteBloc>(
-      () => remoteBlocModule.remoteBloc(
-        gh<_i718.RemoteRepository>(),
-        gh<_i1057.ForgetTv>(),
-      ),
+    gh.factory<_i637.WatchDiscoveredTvs>(
+      () => _i637.WatchDiscoveredTvs(gh<_i742.DiscoveryRepository>()),
     );
     gh.lazySingleton<_i360.MdnsHostResolver>(
-      () => _i360.MdnsHostResolver(gh<_i637.WatchDiscoveredTvs>()),
-    );
-    gh.factory<_i819.DiscoveryBloc>(
-      () => _i819.DiscoveryBloc(
+      () => _i360.MdnsHostResolver(
         gh<_i637.WatchDiscoveredTvs>(),
-        gh<_i60.ManualDiscoveryProvider>(),
-        gh<_i920.DriverDeviceMapper>(),
+        gh<_i1036.KnownTvResolver>(),
       ),
     );
     gh.lazySingleton<_i511.AutoConnectEngine>(
@@ -193,8 +198,22 @@ extension GetItInjectableX on _i174.GetIt {
         gh<_i360.MdnsHostResolver>(),
       ),
     );
-    gh.factory<_i763.AutoConnectBloc>(
-      () => _i763.AutoConnectBloc(gh<_i511.AutoConnectEngine>()),
+    gh.factory<_i819.DiscoveryBloc>(
+      () => _i819.DiscoveryBloc(
+        gh<_i637.WatchDiscoveredTvs>(),
+        gh<_i60.ManualDiscoveryProvider>(),
+        gh<_i920.DriverDeviceMapper>(),
+        gh<_i1036.KnownTvResolver>(),
+        gh<_i142.SavedTvStore>(),
+        gh<_i511.AutoConnectEngine>(),
+      ),
+    );
+    gh.factory<_i976.RemoteBloc>(
+      () => remoteBlocModule.remoteBloc(
+        gh<_i511.AutoConnectEngine>(),
+        gh<_i718.RemoteRepository>(),
+        gh<_i1057.ForgetTv>(),
+      ),
     );
     return this;
   }
@@ -206,6 +225,6 @@ class _$StorageModule extends _i624.StorageModule {}
 
 class _$DriversModule extends _i562.DriversModule {}
 
-class _$RemoteBlocModule extends _i462.RemoteBlocModule {}
-
 class _$AutoConnectModule extends _i376.AutoConnectModule {}
+
+class _$RemoteBlocModule extends _i462.RemoteBlocModule {}

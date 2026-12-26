@@ -1,16 +1,21 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
-import 'package:flutter_bloc/flutter_bloc.dart';
 
-import '../../features/remote/presentation/bloc/auto_connect_bloc.dart';
+import '../../features/remote/presentation/bloc/auto_connect_engine.dart';
 
-/// Forwards app lifecycle to [AutoConnectBloc].
+/// Forwards app lifecycle to [AutoConnectEngine].
 ///
 /// Kept separate from the router so the router stays a pure routing concern.
-/// Only `resumed` triggers work; `paused`/`hidden`/`detached` stop the reconnect
-/// loop so nothing keeps retrying while the app is in the background.
+/// `inactive` is ignored: pulling the notification shade must not stop anything.
 final class AppLifecycleObserver extends StatefulWidget {
-  const AppLifecycleObserver({super.key, required this.child});
+  const AppLifecycleObserver({
+    super.key,
+    required this.engine,
+    required this.child,
+  });
 
+  final AutoConnectEngine engine;
   final Widget child;
 
   @override
@@ -33,15 +38,15 @@ final class _AppLifecycleObserverState extends State<AppLifecycleObserver>
 
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
-    final bloc = context.read<AutoConnectBloc>();
     switch (state) {
       case AppLifecycleState.resumed:
-        bloc.onResumed();
+        unawaited(widget.engine.onResumed());
       case AppLifecycleState.paused:
       case AppLifecycleState.hidden:
       case AppLifecycleState.detached:
+        widget.engine.suspend();
       case AppLifecycleState.inactive:
-        bloc.onPaused();
+        break;
     }
   }
 

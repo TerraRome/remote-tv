@@ -18,7 +18,7 @@ abstract class AutoConnectModule {
     MdnsHostResolver resolver,
   ) => AutoConnectEngine(
     gateway: gateway,
-    connector: connector.connect,
+    link: connector,
     resolver: resolver.resolve,
   );
 }
