@@ -58,9 +58,7 @@ final class DiscoveryBloc extends Bloc<DiscoveryEvent, DiscoveryState> {
           saved: true,
           device: TvDevice(
             id: tv.id,
-            name: normalizeIpv4(tv.name) != null
-                ? seen[tv.id]?.name ?? tv.name
-                : tv.name,
+            name: preferRealName(tv.name, seen[tv.id]?.name ?? tv.name),
             ipAddress: seen[tv.id]?.ipAddress ?? tv.host,
             port: seen[tv.id]?.port ?? tv.port,
             deviceType: 'android_tv',

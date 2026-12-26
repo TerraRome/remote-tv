@@ -10,7 +10,8 @@ Approved by Terra. Replaces the old boot screen and the "tap = pair" TV list.
 2. **App open.** With a saved TV the remote opens at once on the last used TV, shows
    "Menyambungkan..." and connects in the background. Without one, the TV list opens.
 3. **Code screen.** Opens only for an unknown TV, or when the user presses "Pairing ulang" after the TV
-   rejected the saved pairing. It never opens by itself.
+   rejected the saved pairing. It never opens by itself. A rejection shows "Pairing ulang" and
+   "Coba lagi". Pairing again refuses when another TV answers at the saved address.
 4. **Unreachable.** After the first failed attempt, and at the latest after 6 s, the remote shows
    "TV tidak terjangkau" with "Coba lagi" and "Ganti TV". Retrying continues in the background.
 5. **Several TVs.** All paired TVs are remembered; the most recently connected one opens.

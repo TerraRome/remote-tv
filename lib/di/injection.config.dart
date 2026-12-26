@@ -56,6 +56,7 @@ import '../features/remote/data/saved_tv_store.dart' as _i142;
 import '../features/remote/di/auto_connect_module.dart' as _i376;
 import '../features/remote/di/remote_bloc_module.dart' as _i462;
 import '../features/remote/domain/repositories/remote_repository.dart' as _i718;
+import '../features/remote/domain/repositories/saved_tv_gateway.dart' as _i80;
 import '../features/remote/domain/use_cases/forget_tv.dart' as _i1057;
 import '../features/remote/presentation/bloc/auto_connect_engine.dart' as _i511;
 import '../features/remote/presentation/bloc/remote_bloc.dart' as _i976;
@@ -119,6 +120,9 @@ extension GetItInjectableX on _i174.GetIt {
         gh<_i881.CertificateManager>(),
       ),
     );
+    gh.lazySingleton<_i80.SavedTvGateway>(
+      () => _i360.HiveSavedTvGateway(gh<_i142.SavedTvStore>()),
+    );
     gh.lazySingleton<_i1036.KnownTvResolver>(
       () => _i1036.KnownTvResolver(
         gh<_i142.SavedTvStore>(),
@@ -151,9 +155,6 @@ extension GetItInjectableX on _i174.GetIt {
         gh<_i842.AndroidTvDriver>(instanceName: 'android_tv'),
       ),
     );
-    gh.lazySingleton<_i511.SavedTvGateway>(
-      () => _i360.HiveSavedTvGateway(gh<_i142.SavedTvStore>()),
-    );
     gh.factory<_i742.DiscoveryRepository>(
       () => _i1056.DiscoveryRepositoryImpl(
         gh<_i567.DiscoveryDatasource>(),
@@ -173,12 +174,6 @@ extension GetItInjectableX on _i174.GetIt {
     gh.lazySingleton<_i718.RemoteRepository>(
       () => _i386.RemoteRepositoryImpl(gh<_i223.RemoteDatasource>()),
     );
-    gh.factory<_i679.PairingBloc>(
-      () => _i679.PairingBloc(
-        gh<_i194.ConnectionRepository>(),
-        gh<_i142.SavedTvStore>(),
-      ),
-    );
     gh.factory<_i331.DiscoverTvs>(
       () => _i331.DiscoverTvs(gh<_i742.DiscoveryRepository>()),
     );
@@ -193,7 +188,7 @@ extension GetItInjectableX on _i174.GetIt {
     );
     gh.lazySingleton<_i511.AutoConnectEngine>(
       () => autoConnectModule.autoConnectEngine(
-        gh<_i511.SavedTvGateway>(),
+        gh<_i80.SavedTvGateway>(),
         gh<_i360.AutoConnectConnector>(),
         gh<_i360.MdnsHostResolver>(),
       ),
@@ -204,6 +199,13 @@ extension GetItInjectableX on _i174.GetIt {
         gh<_i60.ManualDiscoveryProvider>(),
         gh<_i920.DriverDeviceMapper>(),
         gh<_i1036.KnownTvResolver>(),
+        gh<_i142.SavedTvStore>(),
+        gh<_i511.AutoConnectEngine>(),
+      ),
+    );
+    gh.factory<_i679.PairingBloc>(
+      () => _i679.PairingBloc(
+        gh<_i194.ConnectionRepository>(),
         gh<_i142.SavedTvStore>(),
         gh<_i511.AutoConnectEngine>(),
       ),

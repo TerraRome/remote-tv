@@ -59,9 +59,7 @@ final class KnownTvResolver {
   ({SavedTv? saved, TvDevice device}) _match(SavedTv tv, TvDevice device) => (
     saved: tv.copyWith(
       // A TV first added by address gets its real name once one is seen.
-      name: normalizeIpv4(tv.name) != null && normalizeIpv4(device.name) == null
-          ? device.name
-          : tv.name,
+      name: preferRealName(tv.name, device.name),
       host: device.ipAddress,
       port: device.port == 0 ? tv.port : device.port,
     ),

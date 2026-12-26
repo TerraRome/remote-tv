@@ -2,7 +2,6 @@ import 'dart:async';
 
 import 'package:injectable/injectable.dart';
 
-import '../../../../core/discovery/device_identity.dart';
 import '../../../../core/drivers/android_tv/android_tv_connection_manager.dart';
 import '../../../../core/drivers/models/driver_device.dart' as drv;
 import '../../../../core/enums/connection_state.dart';
@@ -10,9 +9,10 @@ import '../../../../core/logger/app_logger.dart';
 import '../../discovery/domain/entities/tv_device.dart';
 import '../../discovery/domain/use_cases/watch_discovered_tvs.dart';
 import '../domain/entities/saved_tv.dart';
+import '../domain/repositories/remote_link.dart';
+import '../domain/repositories/saved_tv_gateway.dart';
 import 'known_tv_resolver.dart';
 import 'saved_tv_store.dart';
-import '../presentation/bloc/auto_connect_engine.dart';
 
 /// Hive-backed [SavedTvGateway] for the auto-connect engine.
 @LazySingleton(as: SavedTvGateway)
@@ -90,8 +90,8 @@ final class MdnsHostResolver {
 
     Future<void> check(TvDevice device) async {
       var matches = device.id == deviceId;
-      // A TV advertised without its MAC is identified by its certificate.
-      if (!matches && !isMacBasedId(device.id)) {
+      // The TV may be saved under another id; its certificate tells.
+      if (!matches) {
         matches = (await _knownTvs.resolve(device)).saved?.id == deviceId;
       }
       if (matches && !result.isCompleted) {

@@ -1,10 +1,12 @@
 import 'package:flutter/foundation.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:injectable/injectable.dart';
+import '../../../../core/constants/android_tv_constants.dart';
 import '../../../../core/discovery/providers/manual/manual_address.dart';
 import '../../../../core/drivers/driver_exception.dart';
 import '../../../remote/data/saved_tv_store.dart';
 import '../../../remote/domain/entities/saved_tv.dart';
+import '../../../remote/presentation/bloc/auto_connect_engine.dart';
 import '../../domain/repositories/connection_repository.dart';
 import 'pairing_event.dart';
 import 'pairing_state.dart';
@@ -13,8 +15,9 @@ import 'pairing_state.dart';
 final class PairingBloc extends Bloc<PairingEvent, PairingState> {
   final ConnectionRepository _connectionRepository;
   final SavedTvStore _savedTvStore;
+  final AutoConnectEngine _engine;
 
-  PairingBloc(this._connectionRepository, this._savedTvStore)
+  PairingBloc(this._connectionRepository, this._savedTvStore, this._engine)
     : super(const PairingIdle()) {
     on<InitiatePairing>(_onInitiatePairing);
     on<EnterPin>(_onEnterPin);
@@ -46,7 +49,7 @@ final class PairingBloc extends Bloc<PairingEvent, PairingState> {
         ),
       );
     } catch (error) {
-      emit(PairingError(error.toString()));
+      emit(PairingError(_messageOf(error)));
     }
   }
 
@@ -68,21 +71,24 @@ final class PairingBloc extends Bloc<PairingEvent, PairingState> {
         );
         // Remember this TV so the next launch goes straight to the remote.
         final device = currentState.device;
-        final known = _savedTvStore.byId(device.id);
         final tv = SavedTv(
           id: device.id,
           // Do not replace a real name with a typed-in address.
-          name: known != null && normalizeIpv4(known.name) == null
-              ? known.name
-              : device.name,
+          name: preferRealName(
+            _savedTvStore.byId(device.id)?.name,
+            device.name,
+          ),
           host: device.ipAddress,
-          port: device.port == 0 ? 6466 : device.port,
+          port: device.port == 0 ? AndroidTvConstants.remotePort : device.port,
           paired: true,
           lastConnectedAt: DateTime.now(),
         );
         await _savedTvStore.write(tv);
-        emit(PairingSuccess(tv));
+        // Here, not in the page: the user may have left while we verified.
+        _engine.connectTo(tv);
+        if (!emit.isDone) emit(PairingSuccess(tv));
       } catch (error) {
+        if (emit.isDone) return;
         // A rejected code kills the session: the TV now shows a new one.
         emit(
           PairingError(_messageOf(error), codeRejected: _isRejectedCode(error)),

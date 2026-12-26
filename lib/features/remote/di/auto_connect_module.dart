@@ -1,6 +1,7 @@
 import 'package:injectable/injectable.dart';
 
 import '../data/auto_connect_gateways.dart';
+import '../domain/repositories/saved_tv_gateway.dart';
 import '../presentation/bloc/auto_connect_engine.dart';
 
 /// Wires [AutoConnectEngine] from its three collaborators.

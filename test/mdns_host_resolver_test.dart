@@ -1,6 +1,8 @@
 import 'dart:async';
+import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
+import 'package:remote/core/constants/storage_keys.dart';
 import 'package:remote/features/discovery/domain/entities/tv_device.dart';
 import 'package:remote/features/discovery/domain/repositories/discovery_repository.dart';
 import 'package:remote/features/discovery/domain/use_cases/watch_discovered_tvs.dart';
@@ -10,7 +12,7 @@ import 'package:remote/features/remote/data/saved_tv_store.dart';
 import 'package:remote/features/remote/domain/entities/saved_tv.dart';
 
 import 'fake_storage.dart';
-import 'known_tv_resolver_test.dart' show FakeProbe, device, mac, macId;
+import 'known_tv_resolver_test.dart' show FakeProbe, device, mac, macId, saved;
 
 final class FakeDiscovery implements DiscoveryRepository {
   final devices = StreamController<TvDevice>();
@@ -30,10 +32,12 @@ void main() {
   late FakeDiscovery discovery;
   late FakeProbe probe;
   late MdnsHostResolver resolver;
+  late FakeStorage fake;
+  late SavedTvStore store;
 
   setUp(() async {
-    final fake = FakeStorage();
-    final store = SavedTvStore(storage: fake.storage);
+    fake = FakeStorage();
+    store = SavedTvStore(storage: fake.storage);
     await store.write(
       const SavedTv(
         id: macId,
@@ -66,6 +70,21 @@ void main() {
     unawaited(discovery.devices.close());
 
     expect(await resolver.resolve(macId), '10.0.0.9');
+  });
+
+  test('a TV still saved under a name id is found by its MAC id', () async {
+    const nameId = 'android-tv-name-tv';
+    await store.remove(macId);
+    await store.write(saved(nameId));
+    await fake.storage.put(
+      StorageKeys.androidTvServerCertificate(nameId),
+      File('test/fixtures/server_cert.pem').readAsStringSync(),
+    );
+    probe.answer = mac;
+    discovery.devices.add(device(macId));
+    unawaited(discovery.devices.close());
+
+    expect(await resolver.resolve(nameId), '10.0.0.9');
   });
 
   test('a scan that ends without the TV gives null', () async {

@@ -1,7 +1,7 @@
 import 'dart:async';
 
 import 'package:remote/features/remote/domain/entities/saved_tv.dart';
-import 'package:remote/features/remote/presentation/bloc/auto_connect_engine.dart';
+import 'package:remote/features/remote/domain/repositories/remote_link.dart';
 
 /// Behaves like the connection manager: one connection, drops announced later.
 final class FakeLink implements RemoteLink {
@@ -12,6 +12,7 @@ final class FakeLink implements RemoteLink {
   final attempts = <String>[];
   String? connectedTo;
   bool stale = false;
+  var disconnects = 0;
   final _drops = StreamController<void>.broadcast();
 
   @override
@@ -28,7 +29,10 @@ final class FakeLink implements RemoteLink {
   }
 
   @override
-  Future<void> disconnect() async => drop();
+  Future<void> disconnect() async {
+    disconnects++;
+    drop();
+  }
 
   @override
   Future<void> dropIfStale() async {

@@ -18,3 +18,7 @@ String? normalizeIpv4(String input) {
   if (octets[0] == 0) return null; // 0.0.0.0/8 is not a usable TV address
   return octets.join('.');
 }
+
+/// [kept], unless it is missing or only an address: then [fresh].
+String preferRealName(String? kept, String fresh) =>
+    kept != null && normalizeIpv4(kept) == null ? kept : fresh;

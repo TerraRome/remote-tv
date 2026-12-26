@@ -3,39 +3,13 @@ import 'dart:async';
 import '../../../../core/drivers/driver_exception.dart';
 import '../../../../core/logger/app_logger.dart';
 import '../../domain/entities/saved_tv.dart';
+import '../../domain/repositories/remote_link.dart';
+import '../../domain/repositories/saved_tv_gateway.dart';
 import 'auto_connect_state.dart';
-
-/// The connection to one TV at a time.
-abstract interface class RemoteLink {
-  /// One attempt at [tv]'s address. Throws [DriverPairingRequiredException]
-  /// when the TV rejects our certificate.
-  Future<void> connect(SavedTv tv);
-  Future<void> disconnect();
-
-  /// Drop a connection that has gone silent.
-  Future<void> dropIfStale();
-  bool get isConnected;
-
-  /// Fires whenever a connection goes away, ours included.
-  Stream<void> get drops;
-}
 
 /// Short mDNS scan; returns the current host of [deviceId], or null when the TV
 /// is not advertising.
 typedef HostResolver = Future<String?> Function(String deviceId);
-
-/// The remembered TVs.
-abstract interface class SavedTvGateway {
-  /// The last used TV.
-  SavedTv? read();
-  SavedTv? byId(String id);
-
-  /// Replaces the entry where it is; no-op if there is none.
-  Future<void> update(SavedTv tv);
-
-  /// Upserts [tv] as the last used.
-  Future<void> write(SavedTv tv);
-}
 
 /// The only owner of the remote connection.
 ///
@@ -106,6 +80,8 @@ final class AutoConnectEngine {
   void suspend() {
     _suspended = true;
     _cancel();
+    // No attempt may survive into the background; resume starts a fresh one.
+    if (_state is! AutoConnectReady) unawaited(_link.disconnect());
   }
 
   Future<void> onResumed() async {

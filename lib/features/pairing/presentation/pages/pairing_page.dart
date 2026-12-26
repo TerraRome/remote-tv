@@ -5,8 +5,6 @@ import '../../../discovery/domain/entities/tv_device.dart';
 import '../bloc/pairing_bloc.dart';
 import '../bloc/pairing_event.dart';
 import '../bloc/pairing_state.dart';
-import '../../../remote/presentation/bloc/auto_connect_engine.dart';
-import '../../../../di/injection.dart';
 import '../widgets/pairing_code_entry.dart';
 import '../widgets/pairing_error.dart';
 import '../widgets/pairing_loading.dart';
@@ -54,11 +52,7 @@ final class _PairingViewState extends State<_PairingView> {
       appBar: AppBar(title: const Text('Pair TV')),
       body: BlocConsumer<PairingBloc, PairingState>(
         listener: (context, state) {
-          if (state is PairingSuccess) {
-            // The certificate is stored; connect with it.
-            getIt<AutoConnectEngine>().connectTo(state.tv);
-            context.go('/remote');
-          }
+          if (state is PairingSuccess) context.go('/remote');
         },
         builder: (context, state) {
           return switch (state) {

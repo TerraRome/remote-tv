@@ -7,6 +7,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:hive/hive.dart';
 import 'package:remote/core/constants/android_tv_constants.dart';
 import 'package:remote/core/constants/storage_keys.dart';
+import 'package:remote/core/discovery/device_identity.dart';
 import 'package:remote/core/drivers/android_tv/android_tv_connection_manager.dart';
 import 'package:remote/core/drivers/android_tv/pairing/certificate_manager.dart';
 import 'package:remote/core/drivers/android_tv/pairing/client_certificate_generator.dart';
@@ -16,6 +17,7 @@ import 'package:remote/core/drivers/android_tv/protocol/generated/remotemessage.
 import 'package:remote/core/drivers/android_tv/transport/secure_tls_transport.dart';
 import 'package:remote/core/drivers/driver_exception.dart';
 import 'package:remote/core/drivers/models/driver_device.dart';
+import 'package:remote/core/drivers/models/driver_pairing_session.dart';
 import 'package:remote/core/enums/connection_state.dart';
 import 'package:remote/core/storage/storage_service.dart';
 
@@ -398,6 +400,75 @@ void main() {
           ),
         ),
       );
+    });
+
+    /// Saves a TV with [savedMac], then pairs with one showing [shownMac].
+    Future<void> pairAgain(String savedMac, String shownMac) async {
+      final old = ClientCertificateGenerator.generate('atvremote/a/$savedMac');
+      final shown = ClientCertificateGenerator.generate(
+        'atvremote/b/$shownMac',
+      );
+      await certs.savePairedDevice(
+        deviceId: id,
+        host: '10.0.0.1',
+        serverCertificatePem: old.certificatePem,
+      );
+      final server = await fakePairingPort(shown);
+      addTearDown(server.close);
+      await manager.pair(device(0));
+    }
+
+    for (final lostKey in [false, true]) {
+      test('pairing refuses another TV at the saved address'
+          '${lostKey ? ', even with the key lost' : ''}', () async {
+        if (lostKey) await loseKey();
+        final identity = certs.loadCertificate(id);
+        final keys = await const FlutterSecureStorage().readAll();
+
+        await expectLater(
+          pairAgain('AA:BB:CC:00:00:01', 'AA:BB:CC:00:00:02'),
+          throwsA(
+            isA<DriverPairingException>().having(
+              (e) => e.message,
+              'message',
+              contains('Ganti TV'),
+            ),
+          ),
+        );
+
+        expect(certs.loadCertificate(id), identity);
+        expect(await const FlutterSecureStorage().readAll(), keys);
+        expect(certs.loadHost(id), '10.0.0.1');
+        expect(
+          macFromCertificatePem(certs.loadServerCertificate(id)!),
+          'aa:bb:cc:00:00:01',
+        );
+        // The session is gone.
+        await expectLater(
+          manager.submitPin(
+            DriverPairingSession(
+              deviceId: id,
+              sessionId: 's',
+              pin: null,
+              isPaired: false,
+              createdAt: DateTime.now(),
+              expiresAt: DateTime.now(),
+            ),
+            'zz',
+          ),
+          throwsA(
+            isA<DriverPairingException>().having(
+              (e) => e.message,
+              'message',
+              contains('No pairing session'),
+            ),
+          ),
+        );
+      });
+    }
+
+    test('pairing the same TV again goes on to the code', () async {
+      await pairAgain('AA:BB:CC:00:00:01', 'AA:BB:CC:00:00:01');
     });
 
     test('a lost private key requires pairing, without a socket', () async {

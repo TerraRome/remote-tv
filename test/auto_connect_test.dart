@@ -347,6 +347,27 @@ void main() {
     });
   });
 
+  test('suspend mid-attempt ends it; resume starts a fresh one', () async {
+    await store.write(living);
+    final old = Completer<void>();
+    link.onConnect = (_) => old.future;
+    engine.connectTo(living);
+    await settle(5);
+
+    engine.suspend();
+    expect(link.disconnects, 1);
+
+    link.onConnect = (_) => Completer<void>().future;
+    await engine.onResumed();
+    expect(link.attempts, hasLength(2));
+    seen.clear();
+    // The manager fails a cancelled attempt.
+    old.completeError(const DriverConnectionException('cancelled'));
+    await settle(5);
+
+    expect(seen, isEmpty);
+  });
+
   test('connectTo while suspended waits for resume', () async {
     await store.write(living);
     engine.suspend();

@@ -32,31 +32,46 @@ final class CertificateManager {
     String deviceId, {
     required String commonName,
   }) async {
-    final existing = _storage.get<String>(
-      StorageKeys.androidTvCertificate(deviceId),
-    );
-    if (existing != null) {
-      try {
-        await loadPrivateKey(deviceId);
-        return existing;
-      } catch (_) {
-        AppLogger.w('[cert] private key lost for $deviceId');
-      }
-    }
+    final existing = await loadIdentity(deviceId);
+    if (existing != null) return existing.certificatePem;
 
     AppLogger.i('[cert] generating client certificate for $deviceId');
     final generated = ClientCertificateGenerator.generate(commonName);
+    await saveIdentity(deviceId, generated);
+    return generated.certificatePem;
+  }
+
+  /// The stored identity, or null when there is none or its key is lost.
+  Future<GeneratedCertificate?> loadIdentity(String deviceId) async {
+    final certificatePem = _storage.get<String>(
+      StorageKeys.androidTvCertificate(deviceId),
+    );
+    if (certificatePem == null) return null;
+    try {
+      return GeneratedCertificate(
+        certificatePem: certificatePem,
+        privateKeyPem: await loadPrivateKey(deviceId),
+      );
+    } catch (_) {
+      AppLogger.w('[cert] private key lost for $deviceId');
+      return null;
+    }
+  }
+
+  Future<void> saveIdentity(
+    String deviceId,
+    GeneratedCertificate identity,
+  ) async {
     // Certificate out first, back last: a crash never leaves a mismatched pair.
     await _storage.delete(StorageKeys.androidTvCertificate(deviceId));
     await _secureStorage.write(
       key: StorageKeys.androidTvPrivateKey(deviceId),
-      value: generated.privateKeyPem,
+      value: identity.privateKeyPem,
     );
     await _storage.put(
       StorageKeys.androidTvCertificate(deviceId),
-      generated.certificatePem,
+      identity.certificatePem,
     );
-    return generated.certificatePem;
   }
 
   /// Check if a certificate + private key exist for [deviceId].

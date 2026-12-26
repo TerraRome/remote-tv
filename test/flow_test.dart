@@ -88,19 +88,27 @@ final class Scans implements DiscoveryRepository {
 }
 
 final class Pairing implements ConnectionRepository {
-  @override
-  Future<DriverPairingSession> startPairing(TvDevice device) async =>
-      DriverPairingSession(
-        deviceId: device.id,
-        sessionId: 's',
-        pin: null,
-        isPaired: false,
-        createdAt: DateTime.now(),
-        expiresAt: DateTime.now().add(const Duration(seconds: 60)),
-      );
+  Exception? startError;
+  Completer<void>? submitGate;
 
   @override
-  Future<bool> submitPin(String sessionId, String pin) async => true;
+  Future<DriverPairingSession> startPairing(TvDevice device) async {
+    if (startError != null) throw startError!;
+    return DriverPairingSession(
+      deviceId: device.id,
+      sessionId: 's',
+      pin: null,
+      isPaired: false,
+      createdAt: DateTime.now(),
+      expiresAt: DateTime.now().add(const Duration(seconds: 60)),
+    );
+  }
+
+  @override
+  Future<bool> submitPin(String sessionId, String pin) async {
+    await submitGate?.future;
+    return true;
+  }
 
   @override
   Stream<TvConnectionState> watchConnectionState(String deviceId) =>
@@ -115,6 +123,7 @@ final class Keys implements RemoteRepository {
   Future<void> sendCommand(RemoteCommand command) async {}
 }
 
+late Pairing pairing;
 late SavedTvStore store;
 late FakeLink link;
 late Probe probe;
@@ -130,6 +139,7 @@ Future<void> arrange(List<SavedTv> saved) async {
     await store.write(tv);
   }
   link = FakeLink();
+  pairing = Pairing();
   probe = Probe();
   scans = Scans();
   engine = AutoConnectEngine(
@@ -153,7 +163,7 @@ Future<void> arrange(List<SavedTv> saved) async {
   getIt.registerFactory<RemoteBloc>(
     () => RemoteBloc(engine, Keys(), forget.call),
   );
-  getIt.registerFactory<PairingBloc>(() => PairingBloc(Pairing(), store));
+  getIt.registerFactory<PairingBloc>(() => PairingBloc(pairing, store, engine));
 }
 
 extension on WidgetTester {
@@ -236,6 +246,42 @@ void main() {
     expect(find.byType(RemotePage), findsOneWidget);
     expect(link.attempts, ['${stranger.id}@${stranger.ipAddress}']);
     expect(store.read()!.name, 'TV Baru');
+    await tester.close();
+  });
+
+  testWidgets('a refused pairing shows the reason only', (tester) async {
+    await arrange([]);
+    await tester.open();
+    pairing.startError = const DriverPairingException('TV lain di alamat ini');
+    scans.scan!.add(stranger);
+    await tester.settle();
+    await tester.click(find.text('TV Baru'));
+
+    expect(find.text('TV lain di alamat ini'), findsOneWidget);
+    expect(find.textContaining('Exception'), findsNothing);
+    await tester.close();
+  });
+
+  testWidgets('back while the code is verified still connects', (tester) async {
+    await arrange([]);
+    await tester.open();
+    scans.scan!.add(stranger);
+    await tester.settle();
+    await tester.click(find.text('TV Baru'));
+    final gate = pairing.submitGate = Completer<void>();
+    tester
+        .element(find.byType(Scaffold).last)
+        .read<PairingBloc>()
+        .add(const ConfirmPin('A1B2C3'));
+    await tester.pump();
+
+    await tester.systemBack();
+    expect(find.byType(PairingPage), findsNothing);
+    gate.complete();
+    await tester.settle();
+
+    expect(link.attempts, ['${stranger.id}@${stranger.ipAddress}']);
+    expect(tester.takeException(), isNull);
     await tester.close();
   });
 

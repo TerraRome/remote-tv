@@ -1,8 +1,10 @@
 import 'dart:async';
+import 'dart:typed_data';
 
 import 'package:injectable/injectable.dart';
 
 import '../../constants/android_tv_constants.dart';
+import '../../discovery/device_identity.dart';
 import '../../enums/connection_state.dart';
 import '../../enums/remote_command.dart';
 import '../../logger/app_logger.dart';
@@ -12,6 +14,7 @@ import '../models/driver_device.dart';
 import '../models/driver_pairing_session.dart';
 import 'pairing/android_tv_pairing_session.dart';
 import 'pairing/certificate_manager.dart';
+import 'pairing/client_certificate_generator.dart';
 import 'pairing/rsa_public_numbers.dart';
 import 'remote/android_tv_remote_session.dart';
 import 'transport/secure_tls_transport.dart';
@@ -215,7 +218,15 @@ class AndroidTvConnectionManager {
     if (_disposed) throw StateError('Connection manager disposed');
 
     await _closePairingSession();
-    final transport = await _newPairingTransport(device);
+    // A new identity is stored only once we know this is not another TV.
+    final stored = await _certificates.loadIdentity(device.id);
+    final identity =
+        stored ??
+        ClientCertificateGenerator.generate(AndroidTvConstants.clientName);
+    final transport = SecureTlsTransport(
+      clientCertificatePem: identity.certificatePem,
+      privateKeyPem: identity.privateKeyPem,
+    );
     final session = AndroidTvPairingSession(
       transport: transport,
       clientCertificatePem: transport.clientCertificatePem,
@@ -227,6 +238,10 @@ class AndroidTvConnectionManager {
         host: device.ipAddress,
         port: AndroidTvConstants.pairingPort,
       );
+      _refuseAnotherTv(device.id, session.serverCertificateDer);
+      if (stored == null) {
+        await _certificates.saveIdentity(device.id, identity);
+      }
     } catch (_) {
       await session.close();
       rethrow;
@@ -335,16 +350,16 @@ class AndroidTvConnectionManager {
     await session?.close();
   }
 
-  /// Build a pairing transport, creating this device's identity if it has no
-  /// usable one.
-  Future<SecureTlsTransport> _newPairingTransport(DriverDevice device) async {
-    final certificatePem = await _certificates.ensureCertificate(
-      device.id,
-      commonName: AndroidTvConstants.clientName,
-    );
-    return SecureTlsTransport(
-      clientCertificatePem: certificatePem,
-      privateKeyPem: await _certificates.loadPrivateKey(device.id),
+  /// Pairing again must not give the saved TV's id to whichever TV now has its
+  /// address.
+  void _refuseAnotherTv(String deviceId, Uint8List? presentedDer) {
+    final saved = _certificates.loadServerCertificate(deviceId);
+    if (saved == null || presentedDer == null) return;
+    final savedMac = macFromCertificatePem(saved);
+    final mac = macFromCertificatePem(certificatePemFromDer(presentedDer));
+    if (savedMac == null || mac == null || savedMac == mac) return;
+    throw const DriverPairingException(
+      'Alamat ini sekarang dipakai TV lain. Pilih TV lewat "Ganti TV".',
     );
   }
 }
