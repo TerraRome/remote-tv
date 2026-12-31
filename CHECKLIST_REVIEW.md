@@ -81,3 +81,9 @@ Unblocks entire remote-control functionality.
 - `flutter analyze` clean; test suite passes.
 - Open: nothing verified on a real TV or phone (see "Reconnect and rejection" in
   `docs/PAIRING_BEHAVIOUR.md`); waiting for approval.
+
+## 2026-12-31 — "Ganti TV" menu
+
+- The remote's two unlabelled icons became one menu: "Ganti TV" and "Lupakan TV".
+- `flutter analyze` clean; test suite passes.
+- Open: switching between two real TVs is not verified.

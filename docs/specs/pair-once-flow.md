@@ -15,8 +15,11 @@ Approved by Terra. Replaces the old boot screen and the "tap = pair" TV list.
 4. **Unreachable.** After the first failed attempt, and at the latest after 6 s, the remote shows
    "TV tidak terjangkau" with "Coba lagi" and "Ganti TV". Retrying continues in the background.
 5. **Several TVs.** All paired TVs are remembered; the most recently connected one opens.
-6. **Leaving the remote.** No back arrow. "Ganti TV" pushes the list on top of the remote, so Android
-   back returns to the remote; back on the remote leaves the app.
+6. **Leaving the remote.** No back arrow. The menu at the top right holds "Ganti TV" and, separately,
+   "Lupakan TV"; it works in every connection status. "Ganti TV" pushes the list on top of the remote,
+   so Android back returns to the remote; back on the remote leaves the app. The current TV stays
+   connected (or keeps retrying) behind the list and never closes it; it is replaced only when another
+   TV is chosen.
 7. **Existing pairings** are migrated and never deleted silently.
 
 Out of scope: comparing the TV certificate on reconnect, iOS, Touchpad/Apps, store release, redesign.

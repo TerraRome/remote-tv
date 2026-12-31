@@ -471,6 +471,24 @@ void main() {
       await pairAgain('AA:BB:CC:00:00:01', 'AA:BB:CC:00:00:01');
     });
 
+    test('a failed pairing with another TV leaves the saved one', () async {
+      final tv = await fakeTv();
+      final server = await fakePairingPort(tvCert);
+      addTearDown(server.close);
+      final session = await manager.pair(
+        device(0).copyWith(id: 'android-tv-aa-bb-cc-dd-ee-ff'),
+      );
+      await expectLater(
+        manager.submitPin(session, 'zz'),
+        throwsA(isA<DriverPairingException>()),
+      );
+
+      expect(certs.isPaired('android-tv-aa-bb-cc-dd-ee-ff'), isFalse);
+      expect(certs.loadCertificate(id), clientCert.certificatePem);
+      await manager.connect(device(tv.port));
+      expect(manager.isConnected, isTrue);
+    });
+
     test('a lost private key requires pairing, without a socket', () async {
       final tv = await fakeTv();
       await loseKey();
