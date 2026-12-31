@@ -134,7 +134,7 @@ final class RemotePage extends StatelessWidget {
   }
 }
 
-/// App bar from the mockup: title and trailing glyphs.
+/// Title and menu; the menu works whatever the connection status.
 final class _TopBar extends StatelessWidget {
   const _TopBar({
     required this.title,
@@ -163,17 +163,15 @@ final class _TopBar extends StatelessWidget {
               overflow: TextOverflow.ellipsis,
             ),
           ),
-          IconButton(
-            onPressed: onSwitchTv,
-            icon: const Icon(Icons.cast, size: 20),
-            color: const Color(0xFFBABABA),
-            tooltip: 'Ganti TV',
-          ),
-          IconButton(
-            onPressed: onForget,
-            icon: const Icon(Icons.more_horiz, size: 20),
-            color: RemoteTokens.inkMuted,
-            tooltip: 'Lupakan TV',
+          PopupMenuButton<VoidCallback>(
+            tooltip: 'Menu',
+            icon: const Icon(Icons.more_vert),
+            iconColor: RemoteTokens.ink,
+            onSelected: (action) => action(),
+            itemBuilder: (_) => [
+              PopupMenuItem(value: onSwitchTv, child: const Text('Ganti TV')),
+              PopupMenuItem(value: onForget, child: const Text('Lupakan TV')),
+            ],
           ),
         ],
       ),

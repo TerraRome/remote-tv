@@ -188,6 +188,12 @@ extension on WidgetTester {
     await settle();
   }
 
+  /// Picks an entry of the menu on the remote.
+  Future<void> choose(String entry) async {
+    await click(find.byTooltip('Menu'));
+    await click(find.widgetWithText(PopupMenuItem<VoidCallback>, entry));
+  }
+
   Future<void> systemBack() async {
     await binding.handlePopRoute();
     await settle();
@@ -205,7 +211,6 @@ extension on WidgetTester {
   }
 }
 
-final switchTv = find.byTooltip('Ganti TV');
 final connecting = find.text('Menyambungkan...');
 final unreachable = find.text('TV tidak terjangkau');
 final refusedText = find.text('TV menolak sambungan tersimpan');
@@ -217,7 +222,7 @@ void main() {
     await arrange([living, bedroom]);
     await tester.open();
 
-    await tester.click(switchTv);
+    await tester.choose('Ganti TV');
     await tester.click(find.text('TV Kamar'));
 
     expect(link.attempts.last, '${bedroom.id}@${bedroom.host}');
@@ -295,7 +300,7 @@ void main() {
   testWidgets('the typed address of a saved TV connects', (tester) async {
     await arrange([living]);
     await tester.open();
-    await tester.click(switchTv);
+    await tester.choose('Ganti TV');
     link.attempts.clear();
 
     await typeIp(tester, living.host);
@@ -310,7 +315,7 @@ void main() {
   testWidgets('a typed unknown address opens pairing', (tester) async {
     await arrange([living]);
     await tester.open();
-    await tester.click(switchTv);
+    await tester.choose('Ganti TV');
 
     await typeIp(tester, '10.0.0.50');
 
@@ -342,7 +347,7 @@ void main() {
   ) async {
     await arrange([living]);
     await tester.open();
-    await tester.click(switchTv);
+    await tester.choose('Ganti TV');
     scans.scan!.add(stranger);
     await tester.settle();
     probe.gate = Completer<void>();
@@ -504,7 +509,7 @@ void main() {
       if (tv.id == living.id) await gate.future;
     };
     await tester.open();
-    await tester.click(switchTv);
+    await tester.choose('Ganti TV');
     await tester.click(find.text('TV Kamar'));
     final seen = <AutoConnectState>[];
     final sub = engine.states.listen(seen.add);
@@ -527,7 +532,7 @@ void main() {
     link.onConnect = (_) => gate.future;
     await tester.open();
 
-    await tester.click(find.byTooltip('Lupakan TV'));
+    await tester.choose('Lupakan TV');
     await tester.click(find.text('Lupakan'));
     expect(find.byType(DiscoveryPage), findsOneWidget);
     gate.complete();
@@ -539,12 +544,118 @@ void main() {
     await tester.close();
   });
 
+  final statuses = <String, Future<void> Function(SavedTv)>{
+    'connected': (_) async {},
+    'connecting': (_) => Completer<void>().future,
+    'unreachable': (_) async => throw refused,
+    'rejected': (_) async => throw rejected,
+  };
+  for (final entry in statuses.entries) {
+    testWidgets('the menu switches TV while ${entry.key}', (tester) async {
+      await arrange([living]);
+      link.onConnect = entry.value;
+      await tester.open();
+      await tester.pump(const Duration(seconds: 2));
+
+      await tester.click(find.byTooltip('Menu'));
+      expect(find.text('Lupakan TV'), findsOneWidget);
+      await tester.click(
+        find.widgetWithText(PopupMenuItem<VoidCallback>, 'Ganti TV'),
+      );
+
+      expect(find.byType(DiscoveryPage), findsOneWidget);
+      expect(find.byType(AlertDialog), findsNothing);
+      expect(store.read()!.id, living.id);
+      await tester.close();
+    });
+  }
+
+  testWidgets('the old TV reconnecting does not close the search', (
+    tester,
+  ) async {
+    await arrange([living]);
+    link.onConnect = (_) async => throw refused;
+    await tester.open();
+    await tester.choose('Ganti TV');
+
+    link.onConnect = (_) async {};
+    await tester.pump(const Duration(seconds: 3));
+    await tester.settle();
+    expect(engine.state, isA<AutoConnectReady>());
+    expect(find.byType(DiscoveryPage), findsOneWidget);
+    link.drop();
+    await tester.settle();
+    expect(find.byType(DiscoveryPage), findsOneWidget);
+
+    await tester.systemBack();
+    expect(find.byType(DiscoveryPage), findsNothing);
+    expect(find.text(living.name), findsOneWidget);
+    expect((engine.state as AutoConnectReady).tv.id, living.id);
+    await tester.close();
+  });
+
+  testWidgets('a new TV is paired once; both stay, the last used opens', (
+    tester,
+  ) async {
+    await arrange([living]);
+    await tester.open();
+    await tester.choose('Ganti TV');
+    scans.scan!.add(stranger);
+    await tester.settle();
+    await tester.click(find.text(stranger.name));
+    tester
+        .element(find.byType(Scaffold).last)
+        .read<PairingBloc>()
+        .add(const ConfirmPin('A1B2C3'));
+    await tester.settle();
+    expect(link.connectedTo, stranger.id);
+    expect(store.readAll().map((tv) => tv.id), [stranger.id, living.id]);
+
+    for (final tv in [(living.id, living.name), (stranger.id, stranger.name)]) {
+      await tester.choose('Ganti TV');
+      await tester.click(find.text(tv.$2));
+      expect(find.byType(RemotePage), findsOneWidget);
+      expect(find.byType(PairingPage), findsNothing);
+      expect(link.connectedTo, tv.$1);
+      expect(HiveSavedTvGateway(store).read()!.id, tv.$1);
+      expect(store.readAll(), hasLength(2));
+    }
+    await tester.close();
+  });
+
+  for (final fails in [true, false]) {
+    testWidgets('${fails ? 'failed' : 'cancelled'} pairing keeps the old TV', (
+      tester,
+    ) async {
+      await arrange([living]);
+      await tester.open();
+      final before = store.readAll();
+      await tester.choose('Ganti TV');
+      if (fails) pairing.startError = const DriverPairingException('gagal');
+      scans.scan!.add(stranger);
+      await tester.settle();
+      await tester.click(find.text(stranger.name));
+      expect(find.byType(PairingPage), findsOneWidget);
+
+      await tester.systemBack();
+      expect(find.byType(DiscoveryPage), findsOneWidget);
+      await tester.systemBack();
+
+      expect(find.byType(DiscoveryPage), findsNothing);
+      expect(find.text(living.name), findsOneWidget);
+      expect(engine.state, isA<AutoConnectReady>());
+      expect(link.connectedTo, living.id);
+      expect(store.readAll(), before);
+      await tester.close();
+    });
+  }
+
   testWidgets('saved TVs are listed while scanning and when none is found', (
     tester,
   ) async {
     await arrange([living]);
     await tester.open();
-    await tester.click(switchTv);
+    await tester.choose('Ganti TV');
 
     expect(find.text(living.name), findsOneWidget);
     expect(find.text('Tersimpan'), findsOneWidget);
@@ -569,7 +680,7 @@ void main() {
   ) async {
     await arrange([living]);
     await tester.open();
-    await tester.click(switchTv);
+    await tester.choose('Ganti TV');
 
     scans.scan!.add(
       stranger.copyWith(id: living.id, name: 'x', ipAddress: '10.0.0.77'),
