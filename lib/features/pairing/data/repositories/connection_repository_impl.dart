@@ -19,36 +19,12 @@ final class ConnectionRepositoryImpl implements ConnectionRepository {
   }
 
   @override
-  Future<TvConnection> connect(TvDevice device) async {
-    debugPrint('[ConnRepoImpl] connect device=${device.id}');
-    // Reconnect only. Pairing is a separate, explicit flow
-    // (startPairing/submitPin); this used to call pairDevice() and therefore
-    // re-paired on every connect.
-    final session = await _datasource.connectDevice(device);
-    debugPrint(
-      '[ConnRepoImpl] connect OK sessionToken=${session.sessionToken}',
-    );
-
-    final connection = TvConnection(
-      deviceId: device.id,
-      driverId: 'android_tv',
-      state: TvConnectionState.connected,
-      sessionToken: session.sessionToken,
-      connectedAt: session.connectedAt,
-      lastActivityAt: session.lastActivityAt,
-    );
-
-    await _connectionBox.put(device.id, connection);
-    return connection;
-  }
-
-  @override
   Future<DriverPairingSession> startPairing(TvDevice device) async {
     debugPrint('[ConnRepoImpl] startPairing device=${device.id}');
     try {
       final session = await _datasource.startPairing(device);
       debugPrint(
-        '[ConnRepoImpl] startPairing OK sessionId=${session.sessionId} pin=${session.pin}',
+        '[ConnRepoImpl] startPairing OK sessionId=${session.sessionId}',
       );
       return session;
     } catch (e) {
@@ -59,7 +35,7 @@ final class ConnectionRepositoryImpl implements ConnectionRepository {
 
   @override
   Future<bool> submitPin(String sessionId, String pin) async {
-    debugPrint('[ConnRepoImpl] submitPin sessionId=$sessionId pin=$pin');
+    debugPrint('[ConnRepoImpl] submitPin sessionId=$sessionId');
     try {
       final result = await _datasource.submitPin(sessionId, pin);
       debugPrint('[ConnRepoImpl] submitPin OK result=$result');

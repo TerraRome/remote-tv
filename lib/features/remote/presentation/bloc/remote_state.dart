@@ -1,37 +1,23 @@
-import '../../../discovery/domain/entities/tv_device.dart';
+import '../../domain/entities/saved_tv.dart';
 
 /// Explicit connection status the remote UI renders.
 ///
 /// The UI only reads this; it never guesses from side effects.
-enum RemoteConnectionStatus {
-  disconnected,
-  connecting,
-  ready,
-  reconnecting,
-  failed,
-  pairingRequired,
-}
+enum RemoteConnectionStatus { connecting, ready, unreachable, pairingRequired }
 
 sealed class RemoteState {
   const RemoteState();
 
   RemoteConnectionStatus get status;
-  TvDevice get device;
-}
 
-final class RemoteInitial extends RemoteState {
-  @override
-  final TvDevice device;
-  const RemoteInitial(this.device);
-
-  @override
-  RemoteConnectionStatus get status => RemoteConnectionStatus.disconnected;
+  /// Null only when there is no current TV.
+  SavedTv? get tv;
 }
 
 final class RemoteConnecting extends RemoteState {
   @override
-  final TvDevice device;
-  const RemoteConnecting(this.device);
+  final SavedTv? tv;
+  const RemoteConnecting(this.tv);
 
   @override
   RemoteConnectionStatus get status => RemoteConnectionStatus.connecting;
@@ -39,39 +25,26 @@ final class RemoteConnecting extends RemoteState {
 
 final class RemoteReady extends RemoteState {
   @override
-  final TvDevice device;
-  const RemoteReady(this.device);
+  final SavedTv tv;
+  const RemoteReady(this.tv);
 
   @override
   RemoteConnectionStatus get status => RemoteConnectionStatus.ready;
 }
 
-final class RemoteReconnecting extends RemoteState {
+final class RemoteUnreachable extends RemoteState {
   @override
-  final TvDevice device;
-  final int attempt;
-  final int maxAttempts;
-  const RemoteReconnecting(this.device, this.attempt, this.maxAttempts);
+  final SavedTv tv;
+  const RemoteUnreachable(this.tv);
 
   @override
-  RemoteConnectionStatus get status => RemoteConnectionStatus.reconnecting;
-}
-
-final class RemoteFailed extends RemoteState {
-  @override
-  final TvDevice device;
-  final String reason;
-  const RemoteFailed(this.device, this.reason);
-
-  @override
-  RemoteConnectionStatus get status => RemoteConnectionStatus.failed;
+  RemoteConnectionStatus get status => RemoteConnectionStatus.unreachable;
 }
 
 final class RemotePairingRequired extends RemoteState {
   @override
-  final TvDevice device;
-  final String reason;
-  const RemotePairingRequired(this.device, this.reason);
+  final SavedTv tv;
+  const RemotePairingRequired(this.tv);
 
   @override
   RemoteConnectionStatus get status => RemoteConnectionStatus.pairingRequired;
@@ -87,5 +60,5 @@ final class RemoteCommandRejected extends RemoteState {
   RemoteConnectionStatus get status => previous.status;
 
   @override
-  TvDevice get device => previous.device;
+  SavedTv? get tv => previous.tv;
 }

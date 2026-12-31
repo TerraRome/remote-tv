@@ -2,42 +2,39 @@ import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
 import '../../../../core/enums/remote_command.dart';
-import '../../../../di/injection.dart';
 import '../../../discovery/domain/entities/tv_device.dart';
 import '../bloc/remote_bloc.dart';
 import '../bloc/remote_event.dart';
 import '../bloc/remote_state.dart';
+import '../../domain/entities/saved_tv.dart';
 import '../widgets/remote_dpad.dart';
 import '../widgets/remote_rocker.dart';
 import '../widgets/remote_round_button.dart';
 import '../widgets/remote_sheets.dart';
 import '../widgets/remote_tokens.dart';
 
+/// Follows the engine through [RemoteBloc]; it takes no device of its own.
 final class RemotePage extends StatelessWidget {
-  final TvDevice device;
-
-  const RemotePage({super.key, required this.device});
-
-  @override
-  Widget build(BuildContext context) {
-    return BlocProvider<RemoteBloc>(
-      create: (context) {
-        final bloc = getIt<RemoteBloc>();
-        bloc.add(RemoteDeviceChanged(device));
-        return bloc;
-      },
-      child: _RemoteView(device: device),
-    );
-  }
-}
-
-final class _RemoteView extends StatelessWidget {
-  final TvDevice device;
-
-  const _RemoteView({required this.device});
+  const RemotePage({super.key});
 
   void _send(BuildContext context, RemoteCommand command) {
     context.read<RemoteBloc>().add(RemoteCommandIssued(command));
+  }
+
+  /// Back from the list returns here; choosing a TV replaces the stack.
+  void _switchTv(BuildContext context) => context.push('/discovery');
+
+  void _pairAgain(BuildContext context, SavedTv tv) {
+    context.push(
+      '/pair/${tv.id}',
+      extra: TvDevice(
+        id: tv.id,
+        name: tv.name,
+        ipAddress: tv.host,
+        port: tv.port,
+        deviceType: 'android_tv',
+      ),
+    );
   }
 
   Future<void> _forget(BuildContext context) async {
@@ -62,8 +59,9 @@ final class _RemoteView extends StatelessWidget {
       ),
     );
     if (confirmed != true || !context.mounted) return;
-    context.read<RemoteBloc>().add(const RemoteForgetRequested());
-    context.go('/discovery');
+    final router = GoRouter.of(context);
+    await context.read<RemoteBloc>().forget();
+    router.go('/discovery');
   }
 
   void _showMore(BuildContext context) {
@@ -87,32 +85,17 @@ final class _RemoteView extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return BlocConsumer<RemoteBloc, RemoteState>(
-      listenWhen: (previous, current) =>
-          current is RemoteCommandRejected || current is RemotePairingRequired,
+      listenWhen: (previous, current) => current is RemoteCommandRejected,
       listener: (context, state) {
-        switch (state) {
-          case RemoteCommandRejected(:final message):
-            ScaffoldMessenger.of(context)
-              ..hideCurrentSnackBar()
-              ..showSnackBar(SnackBar(content: Text(message)));
-          case RemotePairingRequired(:final reason):
-            ScaffoldMessenger.of(context)
-              ..hideCurrentSnackBar()
-              ..showSnackBar(
-                SnackBar(
-                  content: Text('Perlu pairing ulang: $reason'),
-                  action: SnackBarAction(
-                    label: 'Pairing',
-                    onPressed: () => context.go('/discovery'),
-                  ),
-                ),
-              );
-          default:
-            break;
+        if (state case RemoteCommandRejected(:final message)) {
+          ScaffoldMessenger.of(context)
+            ..hideCurrentSnackBar()
+            ..showSnackBar(SnackBar(content: Text(message)));
         }
       },
       builder: (context, state) {
         final ready = state.status == RemoteConnectionStatus.ready;
+        final tv = state.tv;
         return Scaffold(
           backgroundColor: RemoteTokens.page,
           body: SafeArea(
@@ -120,11 +103,17 @@ final class _RemoteView extends StatelessWidget {
               child: Column(
                 children: [
                   _TopBar(
-                    title: ready ? state.device.name : 'Not Connected',
-                    status: state.status,
-                    onBack: () => context.go('/discovery'),
-                    onSwitchTv: () => context.go('/discovery'),
+                    title: tv?.name ?? '',
+                    onSwitchTv: () => _switchTv(context),
                     onForget: () => _forget(context),
+                  ),
+                  _StatusArea(
+                    status: state.status,
+                    onRetry: () => context.read<RemoteBloc>().retry(),
+                    onSwitchTv: () => _switchTv(context),
+                    onPairAgain: () {
+                      if (tv != null) _pairAgain(context, tv);
+                    },
                   ),
                   Padding(
                     padding: const EdgeInsets.fromLTRB(17, 8, 16, 24),
@@ -145,19 +134,15 @@ final class _RemoteView extends StatelessWidget {
   }
 }
 
-/// App bar from the mockup: back arrow, title, three trailing glyphs.
+/// App bar from the mockup: title and trailing glyphs.
 final class _TopBar extends StatelessWidget {
   const _TopBar({
     required this.title,
-    required this.status,
-    required this.onBack,
     required this.onSwitchTv,
     required this.onForget,
   });
 
   final String title;
-  final RemoteConnectionStatus status;
-  final VoidCallback onBack;
   final VoidCallback onSwitchTv;
   final VoidCallback onForget;
 
@@ -165,20 +150,9 @@ final class _TopBar extends StatelessWidget {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     return Padding(
-      padding: const EdgeInsets.fromLTRB(0, 11, 12, 4),
+      padding: const EdgeInsets.fromLTRB(16, 11, 12, 4),
       child: Row(
         children: [
-          SizedBox(
-            width: 48,
-            height: 48,
-            child: IconButton(
-              onPressed: onBack,
-              icon: const Icon(Icons.arrow_back, size: 24),
-              color: RemoteTokens.ink,
-              tooltip: 'Kembali',
-            ),
-          ),
-          const SizedBox(width: 0),
           Expanded(
             child: Text(
               title,
@@ -189,13 +163,6 @@ final class _TopBar extends StatelessWidget {
               overflow: TextOverflow.ellipsis,
             ),
           ),
-          if (status != RemoteConnectionStatus.ready)
-            IconButton(
-              onPressed: () => _showHelp(context),
-              icon: const Icon(Icons.help_outline, size: 20),
-              color: RemoteTokens.inkMuted,
-              tooltip: 'Bantuan',
-            ),
           IconButton(
             onPressed: onSwitchTv,
             icon: const Icon(Icons.cast, size: 20),
@@ -212,27 +179,78 @@ final class _TopBar extends StatelessWidget {
       ),
     );
   }
+}
 
-  void _showHelp(BuildContext context) {
-    showDialog<void>(
-      context: context,
-      builder: (dialogContext) => AlertDialog(
-        title: const Text('Belum tersambung'),
-        content: Text(switch (status) {
-          RemoteConnectionStatus.connecting => 'Sedang menyambungkan ke TV…',
-          RemoteConnectionStatus.reconnecting =>
-            'Menyambung ulang. Pastikan TV menyala dan satu Wi-Fi.',
-          RemoteConnectionStatus.pairingRequired =>
-            'TV menolak sertifikat kita. Pairing ulang diperlukan.',
-          _ =>
-            'TV tidak ditemukan. Pastikan TV menyala dan satu Wi-Fi '
-                'dengan HP.',
-        }),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.of(dialogContext).pop(),
-            child: const Text('Tutup'),
+/// Why the buttons are off, and what the user can do about it.
+final class _StatusArea extends StatelessWidget {
+  const _StatusArea({
+    required this.status,
+    required this.onRetry,
+    required this.onSwitchTv,
+    required this.onPairAgain,
+  });
+
+  final RemoteConnectionStatus status;
+  final VoidCallback onRetry;
+  final VoidCallback onSwitchTv;
+  final VoidCallback onPairAgain;
+
+  @override
+  Widget build(BuildContext context) {
+    Widget primary(String label, VoidCallback onPressed) => FilledButton(
+      style: FilledButton.styleFrom(
+        backgroundColor: RemoteTokens.accent,
+        foregroundColor: Colors.white,
+      ),
+      onPressed: onPressed,
+      child: Text(label),
+    );
+    Widget secondary(String label, VoidCallback onPressed) => TextButton(
+      style: TextButton.styleFrom(foregroundColor: RemoteTokens.accent),
+      onPressed: onPressed,
+      child: Text(label),
+    );
+
+    final (message, actions) = switch (status) {
+      RemoteConnectionStatus.ready => (null, const <Widget>[]),
+      RemoteConnectionStatus.connecting => (
+        'Menyambungkan...',
+        const <Widget>[],
+      ),
+      RemoteConnectionStatus.unreachable => (
+        'TV tidak terjangkau',
+        [primary('Coba lagi', onRetry), secondary('Ganti TV', onSwitchTv)],
+      ),
+      RemoteConnectionStatus.pairingRequired => (
+        'TV menolak sambungan tersimpan',
+        [
+          primary('Pairing ulang', onPairAgain),
+          secondary('Coba lagi', onRetry),
+        ],
+      ),
+    };
+    if (message == null) return const SizedBox.shrink();
+
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
+      child: Column(
+        children: [
+          Semantics(
+            liveRegion: true,
+            child: Text(
+              message,
+              textAlign: TextAlign.center,
+              style: Theme.of(
+                context,
+              ).textTheme.bodyMedium?.copyWith(color: RemoteTokens.ink),
+            ),
           ),
+          if (actions.isNotEmpty)
+            Wrap(
+              alignment: WrapAlignment.center,
+              spacing: 8,
+              children: actions,
+            ),
         ],
       ),
     );
@@ -402,13 +420,21 @@ final class _TabStrip extends StatelessWidget {
         ),
       ),
       padding: const EdgeInsets.symmetric(horizontal: 16),
+      // Shrinks rather than overflows with large text on a narrow phone.
       child: Row(
+        mainAxisAlignment: MainAxisAlignment.spaceBetween,
         children: [
-          label('Remote', selected: true),
-          const Spacer(),
-          label('Touchpad', selected: false),
-          const Spacer(),
-          label('Apps', selected: false),
+          for (final (text, selected) in const [
+            ('Remote', true),
+            ('Touchpad', false),
+            ('Apps', false),
+          ])
+            Flexible(
+              child: FittedBox(
+                fit: BoxFit.scaleDown,
+                child: label(text, selected: selected),
+              ),
+            ),
         ],
       ),
     );

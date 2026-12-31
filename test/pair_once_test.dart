@@ -4,9 +4,14 @@ import 'dart:typed_data';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:remote/core/drivers/driver_exception.dart';
 import 'package:remote/core/drivers/android_tv/transport/android_tv_transport.dart';
+import 'package:remote/features/remote/data/auto_connect_gateways.dart';
+import 'package:remote/features/remote/data/saved_tv_store.dart';
 import 'package:remote/features/remote/domain/entities/saved_tv.dart';
 import 'package:remote/features/remote/presentation/bloc/auto_connect_engine.dart';
 import 'package:remote/features/remote/presentation/bloc/auto_connect_state.dart';
+
+import 'fake_link.dart';
+import 'fake_storage.dart';
 
 /// Regressions for "pair once, never pair again".
 ///
@@ -14,6 +19,24 @@ import 'package:remote/features/remote/presentation/bloc/auto_connect_state.dart
 ///   * the remote screen got a `TvDevice` with an empty host, so the reconnect
 ///     went nowhere and the user was pushed back to pairing;
 ///   * a closed bloc threw "Cannot add new event after close".
+Future<void> settle() => Future<void>.delayed(const Duration(milliseconds: 30));
+
+Future<(AutoConnectEngine, FakeLink, SavedTvStore)> setUpEngine(
+  SavedTv saved, {
+  String? resolved,
+}) async {
+  final store = SavedTvStore(storage: FakeStorage().storage);
+  await store.write(saved);
+  final link = FakeLink();
+  final engine = AutoConnectEngine(
+    gateway: HiveSavedTvGateway(store),
+    link: link,
+    resolver: (_) async => resolved,
+    rejectionRetryAfter: const Duration(milliseconds: 5),
+  );
+  return (engine, link, store);
+}
+
 void main() {
   final savedTv = SavedTv(
     id: 'android-tv-c4-74-1e-be-b4-77',
@@ -25,81 +48,65 @@ void main() {
 
   group('ready state carries a usable address', () {
     test('host and port come from the saved record', () async {
-      final gateway = _FakeGateway(savedTv);
-      final engine = AutoConnectEngine(
-        gateway: gateway,
-        connector: (_) async {},
-        resolver: (_) async => null,
-      );
+      final (engine, _, _) = await setUpEngine(savedTv);
 
-      await engine.start();
+      engine.start();
+      await settle();
 
-      final state = engine.state as AutoConnectReady;
-      expect(state.host, '192.168.1.2');
-      expect(state.port, 6466);
-      expect(state.host, isNotEmpty, reason: 'must not be the empty string');
+      final tv = (engine.state as AutoConnectReady).tv;
+      expect(tv.host, '192.168.1.2');
+      expect(tv.port, 6466);
       await engine.dispose();
     });
 
     test('rediscovered address is the one reported', () async {
-      final gateway = _FakeGateway(savedTv);
-      final engine = AutoConnectEngine(
-        gateway: gateway,
-        connector: (host) async {
-          if (host == '192.168.1.2') {
-            throw const DriverConnectionException('refused');
-          }
-        },
-        resolver: (_) async => '192.168.1.99',
+      final (engine, link, _) = await setUpEngine(
+        savedTv,
+        resolved: '192.168.1.99',
       );
+      link.onConnect = (tv) async {
+        if (tv.host == '192.168.1.2') {
+          throw const DriverConnectionException('refused');
+        }
+      };
 
-      await engine.start();
+      engine.start();
+      await settle();
 
-      final state = engine.state as AutoConnectReady;
-      expect(state.host, '192.168.1.99');
+      expect((engine.state as AutoConnectReady).tv.host, '192.168.1.99');
       await engine.dispose();
     });
   });
 
   group('pairing completion', () {
     test('recovers from pairingRequired without asking again', () async {
-      final gateway = _FakeGateway(savedTv);
-      var reject = true;
-      final engine = AutoConnectEngine(
-        gateway: gateway,
-        connector: (_) async {
-          if (reject) {
-            throw const DriverPairingRequiredException('rejected');
-          }
-        },
-        resolver: (_) async => null,
-      );
+      final (engine, link, store) = await setUpEngine(savedTv);
+      link.onConnect = (_) async =>
+          throw const DriverPairingRequiredException('rejected');
 
-      await engine.start();
+      engine.start();
+      await settle();
       expect(engine.state, isA<AutoConnectPairingRequired>());
 
       // The user paired again; the certificate is now accepted.
-      reject = false;
-      await engine.start();
+      link.onConnect = (_) async {};
+      engine.connectTo(store.read()!);
+      await settle();
 
       expect(engine.state, isA<AutoConnectReady>());
       await engine.dispose();
     });
 
     test('a saved TV stays paired across engine restarts', () async {
-      final gateway = _FakeGateway(savedTv);
-      var connects = 0;
-      final engine = AutoConnectEngine(
-        gateway: gateway,
-        connector: (_) async => connects++,
-        resolver: (_) async => null,
-      );
+      final (engine, link, store) = await setUpEngine(savedTv);
 
-      await engine.start();
-      await engine.start();
+      engine.start();
+      await settle();
+      engine.start();
+      await settle();
 
-      expect(connects, 2, reason: 'reconnect, never re-pair');
-      expect(gateway.writes, isEmpty);
+      expect(link.attempts, hasLength(2), reason: 'reconnect, never re-pair');
+      expect(store.read()!.host, savedTv.host);
       await engine.dispose();
     });
   });
@@ -124,22 +131,6 @@ void main() {
       await transport.dispose();
     });
   });
-}
-
-final class _FakeGateway implements SavedTvGateway {
-  _FakeGateway([this._saved]);
-
-  SavedTv? _saved;
-  final List<String> writes = [];
-
-  @override
-  SavedTv? read() => _saved;
-
-  @override
-  Future<void> writeHost(String deviceId, String host) async {
-    writes.add(host);
-    _saved = _saved?.copyWith(host: host);
-  }
 }
 
 /// Minimal transport that mimics the real one's stream lifecycle.

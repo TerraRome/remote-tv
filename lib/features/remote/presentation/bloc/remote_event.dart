@@ -1,5 +1,5 @@
 import '../../../../core/enums/remote_command.dart';
-import '../../../discovery/domain/entities/tv_device.dart';
+import 'auto_connect_state.dart';
 
 sealed class RemoteEvent {
   const RemoteEvent();
@@ -10,20 +10,8 @@ final class RemoteCommandIssued extends RemoteEvent {
   const RemoteCommandIssued(this.command);
 }
 
-final class RemoteDeviceChanged extends RemoteEvent {
-  final TvDevice device;
-  const RemoteDeviceChanged(this.device);
-}
-
-final class RemoteConnectRequested extends RemoteEvent {
-  final TvDevice device;
-  const RemoteConnectRequested(this.device);
-}
-
-final class RemoteConnectionLost extends RemoteEvent {
-  const RemoteConnectionLost();
-}
-
-final class RemoteForgetRequested extends RemoteEvent {
-  const RemoteForgetRequested();
+/// The engine moved; the bloc adds this to itself.
+final class RemoteConnectionChanged extends RemoteEvent {
+  final AutoConnectState connection;
+  const RemoteConnectionChanged(this.connection);
 }

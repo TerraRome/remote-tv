@@ -297,6 +297,23 @@ void main() {
       await session.close();
     });
 
+    test('a malformed code is not repeated in the error', () async {
+      final transport = _FakeTransport(
+        responses: frames('normal'),
+        serverCertDer: serverCertDer,
+      );
+      final session = newSession(transport);
+      await session.start(host: 'tv.local', port: 6467);
+
+      await expectLater(
+        session.submitCode('A1B2C3D'),
+        throwsA(
+          predicate((e) => !e.toString().contains('A1B2C3D'), 'without it'),
+        ),
+      );
+      await session.close();
+    });
+
     test('a code whose prefix does not match is rejected locally', () async {
       final transport = _FakeTransport(
         responses: frames('normal'),

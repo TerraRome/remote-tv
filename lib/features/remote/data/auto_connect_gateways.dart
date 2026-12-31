@@ -1,12 +1,18 @@
+import 'dart:async';
+
 import 'package:injectable/injectable.dart';
 
 import '../../../../core/drivers/android_tv/android_tv_connection_manager.dart';
 import '../../../../core/drivers/models/driver_device.dart' as drv;
+import '../../../../core/enums/connection_state.dart';
 import '../../../../core/logger/app_logger.dart';
+import '../../discovery/domain/entities/tv_device.dart';
 import '../../discovery/domain/use_cases/watch_discovered_tvs.dart';
 import '../domain/entities/saved_tv.dart';
+import '../domain/repositories/remote_link.dart';
+import '../domain/repositories/saved_tv_gateway.dart';
+import 'known_tv_resolver.dart';
 import 'saved_tv_store.dart';
-import '../presentation/bloc/auto_connect_engine.dart';
 
 /// Hive-backed [SavedTvGateway] for the auto-connect engine.
 @LazySingleton(as: SavedTvGateway)
@@ -19,65 +25,98 @@ final class HiveSavedTvGateway implements SavedTvGateway {
   SavedTv? read() => _store.read();
 
   @override
-  Future<void> writeHost(String deviceId, String host) async {
-    final current = _store.read();
-    if (current == null || current.id != deviceId) return;
-    await _store.write(current.copyWith(host: host));
-  }
+  SavedTv? byId(String id) => _store.byId(id);
+
+  @override
+  Future<void> update(SavedTv tv) => _store.update(tv);
+
+  @override
+  Future<void> write(SavedTv tv) => _store.write(tv);
 }
 
-/// Opens the remote connection for the auto-connect engine.
+/// The connection manager as the auto-connect engine sees it.
 ///
 /// Lives in the data layer so the engine can stay Flutter-free.
 @LazySingleton()
-final class AutoConnectConnector {
-  AutoConnectConnector(this._connectionManager, this._store);
+final class AutoConnectConnector implements RemoteLink {
+  AutoConnectConnector(this._connectionManager);
 
   final AndroidTvConnectionManager _connectionManager;
-  final SavedTvStore _store;
 
-  /// Connects to [host] for the remembered TV.
-  Future<void> connect(String host) async {
-    final saved = _store.read();
-    if (saved == null) {
-      throw StateError('AutoConnectConnector used without a saved TV');
-    }
-    final device = drv.DriverDevice(
-      id: saved.id,
-      name: saved.name,
-      ipAddress: host,
-      port: saved.port,
-      deviceType: 'android_tv',
+  @override
+  Future<void> connect(SavedTv tv) async {
+    AppLogger.d('[auto] connecting to ${tv.host} for ${tv.id}');
+    await _connectionManager.connect(
+      drv.DriverDevice(
+        id: tv.id,
+        name: tv.name,
+        ipAddress: tv.host,
+        port: tv.port,
+        deviceType: 'android_tv',
+      ),
     );
-    AppLogger.d('[auto] connecting to $host for ${saved.id}');
-    await _connectionManager.connect(device);
-    await _store.write(saved.copyWith(lastConnectedAt: DateTime.now()));
   }
+
+  @override
+  Future<void> disconnect() => _connectionManager.disconnect();
+
+  @override
+  Future<void> dropIfStale() => _connectionManager.dropIfStale();
+
+  @override
+  bool get isConnected => _connectionManager.isConnected;
+
+  @override
+  Stream<void> get drops => _connectionManager.connectionState.where(
+    (state) => state == TvConnectionState.disconnected,
+  );
 }
 
 /// Resolves a device id to a fresh address with a short mDNS scan.
 @LazySingleton()
 final class MdnsHostResolver {
-  MdnsHostResolver(this._watch);
+  MdnsHostResolver(this._watch, this._knownTvs);
 
   final WatchDiscoveredTvs _watch;
+  final KnownTvResolver _knownTvs;
 
-  /// Scan for at most 8 s and return the address of [deviceId], if advertised.
+  /// Scan for at most 15 s and return the address of [deviceId], if advertised.
   Future<String?> resolve(String deviceId) async {
     AppLogger.d('[auto] scanning for $deviceId');
-    try {
-      await for (final device in _watch().timeout(
-        const Duration(seconds: 8),
-        onTimeout: (sink) => sink.close(),
-      )) {
-        if (device.id == deviceId) {
-          AppLogger.i('[auto] found $deviceId at ${device.ipAddress}');
-          return device.ipAddress;
-        }
-      }
-    } catch (error, stackTrace) {
-      AppLogger.w('[auto] scan failed', error, stackTrace);
+    final result = Completer<String?>();
+    void finish(String? address) {
+      if (!result.isCompleted) result.complete(address);
     }
-    return null;
+
+    Future<void> check(TvDevice device) async {
+      var matches = device.id == deviceId;
+      // The TV may be saved under another id; its certificate tells.
+      if (!matches) {
+        matches = (await _knownTvs.resolve(device)).saved?.id == deviceId;
+      }
+      if (matches && !result.isCompleted) {
+        AppLogger.i('[auto] found $deviceId at ${device.ipAddress}');
+        finish(device.ipAddress);
+      }
+    }
+
+    void failed(Object error, StackTrace stackTrace) =>
+        AppLogger.w('[auto] scan failed', error, stackTrace);
+
+    final checks = <Future<void>>[];
+    final scan = _watch().listen(
+      (device) => checks.add(check(device).catchError(failed)),
+      onError: failed,
+      onDone: () => Future.wait(checks).then((_) => finish(null)),
+    );
+    final limit = Timer(const Duration(seconds: 15), () => finish(null));
+    try {
+      return await result.future;
+    } finally {
+      limit.cancel();
+      // Not stopping the scan: DiscoveryService is shared with the TV list, and
+      // the scan ends by itself.
+      unawaited(scan.cancel());
+    }
   }
 }

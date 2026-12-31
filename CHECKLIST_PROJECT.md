@@ -80,9 +80,9 @@
 - [x] Pairing success (scaffolded)
 - [x] Save certificate (scaffolded)
 - [x] Connection state stream (TvConnectionState)
-- [x] Retry-safe connect (3 attempts, 2s delay)
+- [x] Retry connect with backoff (2, 4, 8, 15, then every 30 s)
 - [x] Default port 6466 (not ADB 5555)
-- [ ] Auto reconnect
+- [ ] Auto reconnect (implemented and tested with fakes; tick after a check on a real TV)
 
 ## UI
 
@@ -149,7 +149,7 @@
 - [x] Favorites page
 - [x] Favorites datasource
 - [x] Remember paired TVs (scaffolded)
-- [ ] Auto reconnect
+- [ ] Auto reconnect (implemented and tested with fakes; tick after a check on a real TV)
 - [ ] Better animations
 - [ ] Material 3 polish
 - [ ] Tablet layout

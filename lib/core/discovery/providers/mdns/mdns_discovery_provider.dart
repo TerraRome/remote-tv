@@ -17,10 +17,16 @@ import 'multicast_lock.dart';
 /// Remote v2 app on the device advertises (verified on a B860H STB, which
 /// resolves to `<host>.local.:6466` with TXT `bt=<bluetooth mac>`).
 class MdnsDiscoveryProvider implements DiscoveryProvider {
+  MdnsDiscoveryProvider({MDnsClient Function() createClient = MDnsClient.new})
+    : _createClient = createClient;
+
+  final MDnsClient Function() _createClient;
   MDnsClient? _client;
 
   static const Duration _ptrTimeout = Duration(seconds: 5);
   static const Duration _resolveTimeout = Duration(seconds: 2);
+  // Longer: without `bt` the TV gets a different id.
+  static const Duration _txtTimeout = Duration(seconds: 4);
 
   @override
   String get id => 'mdns';
@@ -37,54 +43,56 @@ class MdnsDiscoveryProvider implements DiscoveryProvider {
   @override
   Stream<DriverDevice> discover() async* {
     await MulticastLock.acquire();
+    final MDnsClient client;
     try {
-      _client = MDnsClient();
-      await _client!.start();
+      client = _createClient();
+      await client.start();
     } catch (e, s) {
       AppLogger.w('[mDNS] client start failed, discovery skipped', e, s);
-      _client = null;
       await MulticastLock.release();
       return;
     }
+    _client = client;
 
     final controller = StreamController<DriverDevice>();
-    unawaited(_doDiscovery(controller));
+    unawaited(_doDiscovery(client, controller));
 
-    yield* controller.stream;
-
-    _client?.stop();
-    _client = null;
-    await MulticastLock.release();
+    // finally, so that a cancelled scan also stops the client.
+    try {
+      yield* controller.stream;
+    } finally {
+      client.stop();
+      if (identical(_client, client)) _client = null;
+      await MulticastLock.release();
+    }
   }
 
-  Future<void> _doDiscovery(StreamController<DriverDevice> controller) async {
+  Future<void> _doDiscovery(
+    MDnsClient client,
+    StreamController<DriverDevice> controller,
+  ) async {
     try {
-      final client = _client;
-      if (client == null) return;
-
-      final ptrs = <PtrResourceRecord>[];
-      await for (final ptr
-          in client
-              .lookup<PtrResourceRecord>(
-                ResourceRecordQuery.serverPointer(androidTvMdnsServiceType),
-              )
-              .timeout(_ptrTimeout, onTimeout: (sink) => sink.close())) {
-        ptrs.add(ptr);
-      }
-      AppLogger.d('[mDNS] $androidTvMdnsServiceType → ${ptrs.length} PTR');
-
+      final names = <String>{};
       final seen = <String>{};
-      for (final ptr in ptrs) {
-        final device = await _resolveDevice(client, ptr, seen);
-        if (device != null) {
-          AppLogger.d(
-            '[mDNS] resolved ${device.name} @ ${device.ipAddress}:${device.port}',
-          );
-          controller.add(device);
-        }
+      final resolving = <Future<void>>[];
+      await for (final ptr in client.lookup<PtrResourceRecord>(
+        ResourceRecordQuery.serverPointer(androidTvMdnsServiceType),
+        timeout: _ptrTimeout,
+      )) {
+        if (!names.add(ptr.domainName)) continue;
+        resolving.add(
+          _resolveDevice(client, ptr, seen).then((device) {
+            if (device == null || controller.isClosed) return;
+            AppLogger.d(
+              '[mDNS] resolved ${device.name} @ '
+              '${device.ipAddress}:${device.port}',
+            );
+            controller.add(device);
+          }),
+        );
       }
-    } on TimeoutException catch (e) {
-      AppLogger.w('[mDNS] PTR query timed out', e);
+      AppLogger.d('[mDNS] $androidTvMdnsServiceType → ${names.length} PTR');
+      await Future.wait(resolving);
     } catch (e, s) {
       AppLogger.e('[mDNS] discovery failed', e, s);
       controller.addError(e, s);
@@ -102,28 +110,23 @@ class MdnsDiscoveryProvider implements DiscoveryProvider {
     if (serviceName.isEmpty) return null;
 
     try {
-      String? target;
-      int? port;
-      await for (final srv
-          in client
-              .lookup<SrvResourceRecord>(
-                ResourceRecordQuery.service(serviceName),
-              )
-              .timeout(_resolveTimeout, onTimeout: (sink) => sink.close())) {
-        target = srv.target;
-        port = srv.port;
-      }
-      if (target == null) {
+      final srv = await _first<SrvResourceRecord>(
+        client,
+        ResourceRecordQuery.service(serviceName),
+      );
+      if (srv == null) {
         AppLogger.d('[mDNS] no SRV record for $serviceName');
         return null;
       }
+      final target = srv.target;
 
       final txtData = <String, String>{};
-      await for (final txt
-          in client
-              .lookup<TxtResourceRecord>(ResourceRecordQuery.text(serviceName))
-              .timeout(_resolveTimeout, onTimeout: (sink) => sink.close())) {
+      await for (final txt in client.lookup<TxtResourceRecord>(
+        ResourceRecordQuery.text(serviceName),
+        timeout: _txtTimeout,
+      )) {
         txtData.addAll(parseTxtRecord(txt.text));
+        if (txtData.containsKey('bt')) break;
       }
 
       var ipAddress = await _resolveAddress(
@@ -153,7 +156,7 @@ class MdnsDiscoveryProvider implements DiscoveryProvider {
         name: name,
         ipAddress: ipAddress,
         // The advertised port is 6466 (remote). Pairing uses 6467.
-        port: port ?? AndroidTvConstants.remotePort,
+        port: srv.port,
         deviceType: 'android_tv',
         // Only what the device actually advertised: the real TXT record of a
         // B860H STB carries just `bt=<bluetooth mac>`, so model/manufacturer
@@ -178,15 +181,21 @@ class MdnsDiscoveryProvider implements DiscoveryProvider {
   Future<String?> _resolveAddress(
     MDnsClient client,
     ResourceRecordQuery query,
+  ) async =>
+      (await _first<IPAddressResourceRecord>(client, query))?.address.address;
+
+  /// The first answer, without waiting out the lookup's timeout.
+  Future<T?> _first<T extends ResourceRecord>(
+    MDnsClient client,
+    ResourceRecordQuery query,
   ) async {
-    String? address;
-    await for (final ip
-        in client
-            .lookup<IPAddressResourceRecord>(query)
-            .timeout(_resolveTimeout, onTimeout: (sink) => sink.close())) {
-      address = ip.address.address;
+    await for (final record in client.lookup<T>(
+      query,
+      timeout: _resolveTimeout,
+    )) {
+      return record;
     }
-    return address;
+    return null;
   }
 
   @override

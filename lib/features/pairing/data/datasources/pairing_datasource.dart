@@ -4,7 +4,6 @@ import 'package:injectable/injectable.dart';
 import '../../../../core/drivers/driver_registry.dart';
 import '../../../../core/drivers/tv_driver.dart';
 import '../../../../core/drivers/models/driver_device.dart' as drv;
-import '../../../../core/drivers/models/driver_connection.dart' as drv_conn;
 import '../../../../core/drivers/models/driver_pairing_session.dart'
     as drv_session;
 import '../../../discovery/domain/entities/tv_device.dart';
@@ -84,13 +83,6 @@ final class PairingDatasource {
     );
 
     return driver.submitPin(session, pin);
-  }
-
-  /// Connect to an already-paired device (6466). Never pairs.
-  Future<drv_conn.DriverConnection> connectDevice(TvDevice device) async {
-    final driverDevice = _toDriverDevice(device);
-    final driver = await _resolve(driverDevice);
-    return driver.connect(driverDevice);
   }
 
   Future<drv_session.DriverPairingSession> pairDevice(TvDevice device) async {

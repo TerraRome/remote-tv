@@ -84,3 +84,28 @@ rebuilding — same error. Not addressed yet; the fixes would be either removing
 `SceneDelegate.swift` together with the `UIApplicationSceneManifest` scene
 delegate entry, or moving to a Flutter version that ships the type. iOS also
 needs a signing team before it can run on a device.
+
+## Reconnect and rejection
+
+Measured against a TLS server on localhost (`test/connection_manager_test.dart`,
+`test/remote_session_test.dart`), not against a TV:
+
+* A saved client certificate connects without a code.
+* A server that refuses the client certificate is reported as
+  `DriverPairingRequiredException`; an unreachable address is a plain connection
+  error.
+* Only a certificate TLS alert, or a close before the first message, counts as a
+  rejection.
+* A dropped or silent connection is reported as `disconnected`.
+
+Tested with fakes only (`test/auto_connect_test.dart`, `test/flow_test.dart`):
+the retry loop, the second try after 1 s before reporting a rejection, the rescan
+after a rejection, and what the screens show.
+
+Still unproven on a real TV:
+
+* how the B860H actually refuses a certificate it no longer trusts, and whether a
+  restarting TV looks the same;
+* that the TV keeps a pairing across reboots;
+* reconnecting after Android has frozen the app, after a Wi-Fi change and after a
+  DHCP address change.

@@ -20,38 +20,26 @@ mixin _$AutoConnectState {
   @optionalTypeArgs
   TResult when<TResult extends Object?>({
     required TResult Function() noSavedTv,
-    required TResult Function(String tvName) connecting,
-    required TResult Function(String tvId, String tvName, String host, int port)
-    ready,
-    required TResult Function(String tvName) rediscovering,
-    required TResult Function(String tvName, int attempt, int maxAttempts)
-    reconnecting,
-    required TResult Function(String tvId, String tvName, String reason)
-    pairingRequired,
-    required TResult Function(String reason, bool tvNotFound) failed,
+    required TResult Function(SavedTv tv) connecting,
+    required TResult Function(SavedTv tv) ready,
+    required TResult Function(SavedTv tv) unreachable,
+    required TResult Function(SavedTv tv) pairingRequired,
   }) => throw _privateConstructorUsedError;
   @optionalTypeArgs
   TResult? whenOrNull<TResult extends Object?>({
     TResult? Function()? noSavedTv,
-    TResult? Function(String tvName)? connecting,
-    TResult? Function(String tvId, String tvName, String host, int port)? ready,
-    TResult? Function(String tvName)? rediscovering,
-    TResult? Function(String tvName, int attempt, int maxAttempts)?
-    reconnecting,
-    TResult? Function(String tvId, String tvName, String reason)?
-    pairingRequired,
-    TResult? Function(String reason, bool tvNotFound)? failed,
+    TResult? Function(SavedTv tv)? connecting,
+    TResult? Function(SavedTv tv)? ready,
+    TResult? Function(SavedTv tv)? unreachable,
+    TResult? Function(SavedTv tv)? pairingRequired,
   }) => throw _privateConstructorUsedError;
   @optionalTypeArgs
   TResult maybeWhen<TResult extends Object?>({
     TResult Function()? noSavedTv,
-    TResult Function(String tvName)? connecting,
-    TResult Function(String tvId, String tvName, String host, int port)? ready,
-    TResult Function(String tvName)? rediscovering,
-    TResult Function(String tvName, int attempt, int maxAttempts)? reconnecting,
-    TResult Function(String tvId, String tvName, String reason)?
-    pairingRequired,
-    TResult Function(String reason, bool tvNotFound)? failed,
+    TResult Function(SavedTv tv)? connecting,
+    TResult Function(SavedTv tv)? ready,
+    TResult Function(SavedTv tv)? unreachable,
+    TResult Function(SavedTv tv)? pairingRequired,
     required TResult orElse(),
   }) => throw _privateConstructorUsedError;
   @optionalTypeArgs
@@ -59,30 +47,24 @@ mixin _$AutoConnectState {
     required TResult Function(AutoConnectNoSavedTv value) noSavedTv,
     required TResult Function(AutoConnectConnecting value) connecting,
     required TResult Function(AutoConnectReady value) ready,
-    required TResult Function(AutoConnectRediscovering value) rediscovering,
-    required TResult Function(AutoConnectReconnecting value) reconnecting,
+    required TResult Function(AutoConnectUnreachable value) unreachable,
     required TResult Function(AutoConnectPairingRequired value) pairingRequired,
-    required TResult Function(AutoConnectFailed value) failed,
   }) => throw _privateConstructorUsedError;
   @optionalTypeArgs
   TResult? mapOrNull<TResult extends Object?>({
     TResult? Function(AutoConnectNoSavedTv value)? noSavedTv,
     TResult? Function(AutoConnectConnecting value)? connecting,
     TResult? Function(AutoConnectReady value)? ready,
-    TResult? Function(AutoConnectRediscovering value)? rediscovering,
-    TResult? Function(AutoConnectReconnecting value)? reconnecting,
+    TResult? Function(AutoConnectUnreachable value)? unreachable,
     TResult? Function(AutoConnectPairingRequired value)? pairingRequired,
-    TResult? Function(AutoConnectFailed value)? failed,
   }) => throw _privateConstructorUsedError;
   @optionalTypeArgs
   TResult maybeMap<TResult extends Object?>({
     TResult Function(AutoConnectNoSavedTv value)? noSavedTv,
     TResult Function(AutoConnectConnecting value)? connecting,
     TResult Function(AutoConnectReady value)? ready,
-    TResult Function(AutoConnectRediscovering value)? rediscovering,
-    TResult Function(AutoConnectReconnecting value)? reconnecting,
+    TResult Function(AutoConnectUnreachable value)? unreachable,
     TResult Function(AutoConnectPairingRequired value)? pairingRequired,
-    TResult Function(AutoConnectFailed value)? failed,
     required TResult orElse(),
   }) => throw _privateConstructorUsedError;
 }
@@ -154,15 +136,10 @@ class _$AutoConnectNoSavedTvImpl implements AutoConnectNoSavedTv {
   @optionalTypeArgs
   TResult when<TResult extends Object?>({
     required TResult Function() noSavedTv,
-    required TResult Function(String tvName) connecting,
-    required TResult Function(String tvId, String tvName, String host, int port)
-    ready,
-    required TResult Function(String tvName) rediscovering,
-    required TResult Function(String tvName, int attempt, int maxAttempts)
-    reconnecting,
-    required TResult Function(String tvId, String tvName, String reason)
-    pairingRequired,
-    required TResult Function(String reason, bool tvNotFound) failed,
+    required TResult Function(SavedTv tv) connecting,
+    required TResult Function(SavedTv tv) ready,
+    required TResult Function(SavedTv tv) unreachable,
+    required TResult Function(SavedTv tv) pairingRequired,
   }) {
     return noSavedTv();
   }
@@ -171,14 +148,10 @@ class _$AutoConnectNoSavedTvImpl implements AutoConnectNoSavedTv {
   @optionalTypeArgs
   TResult? whenOrNull<TResult extends Object?>({
     TResult? Function()? noSavedTv,
-    TResult? Function(String tvName)? connecting,
-    TResult? Function(String tvId, String tvName, String host, int port)? ready,
-    TResult? Function(String tvName)? rediscovering,
-    TResult? Function(String tvName, int attempt, int maxAttempts)?
-    reconnecting,
-    TResult? Function(String tvId, String tvName, String reason)?
-    pairingRequired,
-    TResult? Function(String reason, bool tvNotFound)? failed,
+    TResult? Function(SavedTv tv)? connecting,
+    TResult? Function(SavedTv tv)? ready,
+    TResult? Function(SavedTv tv)? unreachable,
+    TResult? Function(SavedTv tv)? pairingRequired,
   }) {
     return noSavedTv?.call();
   }
@@ -187,13 +160,10 @@ class _$AutoConnectNoSavedTvImpl implements AutoConnectNoSavedTv {
   @optionalTypeArgs
   TResult maybeWhen<TResult extends Object?>({
     TResult Function()? noSavedTv,
-    TResult Function(String tvName)? connecting,
-    TResult Function(String tvId, String tvName, String host, int port)? ready,
-    TResult Function(String tvName)? rediscovering,
-    TResult Function(String tvName, int attempt, int maxAttempts)? reconnecting,
-    TResult Function(String tvId, String tvName, String reason)?
-    pairingRequired,
-    TResult Function(String reason, bool tvNotFound)? failed,
+    TResult Function(SavedTv tv)? connecting,
+    TResult Function(SavedTv tv)? ready,
+    TResult Function(SavedTv tv)? unreachable,
+    TResult Function(SavedTv tv)? pairingRequired,
     required TResult orElse(),
   }) {
     if (noSavedTv != null) {
@@ -208,10 +178,8 @@ class _$AutoConnectNoSavedTvImpl implements AutoConnectNoSavedTv {
     required TResult Function(AutoConnectNoSavedTv value) noSavedTv,
     required TResult Function(AutoConnectConnecting value) connecting,
     required TResult Function(AutoConnectReady value) ready,
-    required TResult Function(AutoConnectRediscovering value) rediscovering,
-    required TResult Function(AutoConnectReconnecting value) reconnecting,
+    required TResult Function(AutoConnectUnreachable value) unreachable,
     required TResult Function(AutoConnectPairingRequired value) pairingRequired,
-    required TResult Function(AutoConnectFailed value) failed,
   }) {
     return noSavedTv(this);
   }
@@ -222,10 +190,8 @@ class _$AutoConnectNoSavedTvImpl implements AutoConnectNoSavedTv {
     TResult? Function(AutoConnectNoSavedTv value)? noSavedTv,
     TResult? Function(AutoConnectConnecting value)? connecting,
     TResult? Function(AutoConnectReady value)? ready,
-    TResult? Function(AutoConnectRediscovering value)? rediscovering,
-    TResult? Function(AutoConnectReconnecting value)? reconnecting,
+    TResult? Function(AutoConnectUnreachable value)? unreachable,
     TResult? Function(AutoConnectPairingRequired value)? pairingRequired,
-    TResult? Function(AutoConnectFailed value)? failed,
   }) {
     return noSavedTv?.call(this);
   }
@@ -236,10 +202,8 @@ class _$AutoConnectNoSavedTvImpl implements AutoConnectNoSavedTv {
     TResult Function(AutoConnectNoSavedTv value)? noSavedTv,
     TResult Function(AutoConnectConnecting value)? connecting,
     TResult Function(AutoConnectReady value)? ready,
-    TResult Function(AutoConnectRediscovering value)? rediscovering,
-    TResult Function(AutoConnectReconnecting value)? reconnecting,
+    TResult Function(AutoConnectUnreachable value)? unreachable,
     TResult Function(AutoConnectPairingRequired value)? pairingRequired,
-    TResult Function(AutoConnectFailed value)? failed,
     required TResult orElse(),
   }) {
     if (noSavedTv != null) {
@@ -260,7 +224,9 @@ abstract class _$$AutoConnectConnectingImplCopyWith<$Res> {
     $Res Function(_$AutoConnectConnectingImpl) then,
   ) = __$$AutoConnectConnectingImplCopyWithImpl<$Res>;
   @useResult
-  $Res call({String tvName});
+  $Res call({SavedTv tv});
+
+  $SavedTvCopyWith<$Res> get tv;
 }
 
 /// @nodoc
@@ -276,29 +242,39 @@ class __$$AutoConnectConnectingImplCopyWithImpl<$Res>
   /// with the given fields replaced by the non-null parameter values.
   @pragma('vm:prefer-inline')
   @override
-  $Res call({Object? tvName = null}) {
+  $Res call({Object? tv = null}) {
     return _then(
       _$AutoConnectConnectingImpl(
-        tvName: null == tvName
-            ? _value.tvName
-            : tvName // ignore: cast_nullable_to_non_nullable
-                  as String,
+        null == tv
+            ? _value.tv
+            : tv // ignore: cast_nullable_to_non_nullable
+                  as SavedTv,
       ),
     );
+  }
+
+  /// Create a copy of AutoConnectState
+  /// with the given fields replaced by the non-null parameter values.
+  @override
+  @pragma('vm:prefer-inline')
+  $SavedTvCopyWith<$Res> get tv {
+    return $SavedTvCopyWith<$Res>(_value.tv, (value) {
+      return _then(_value.copyWith(tv: value));
+    });
   }
 }
 
 /// @nodoc
 
 class _$AutoConnectConnectingImpl implements AutoConnectConnecting {
-  const _$AutoConnectConnectingImpl({required this.tvName});
+  const _$AutoConnectConnectingImpl(this.tv);
 
   @override
-  final String tvName;
+  final SavedTv tv;
 
   @override
   String toString() {
-    return 'AutoConnectState.connecting(tvName: $tvName)';
+    return 'AutoConnectState.connecting(tv: $tv)';
   }
 
   @override
@@ -306,11 +282,11 @@ class _$AutoConnectConnectingImpl implements AutoConnectConnecting {
     return identical(this, other) ||
         (other.runtimeType == runtimeType &&
             other is _$AutoConnectConnectingImpl &&
-            (identical(other.tvName, tvName) || other.tvName == tvName));
+            (identical(other.tv, tv) || other.tv == tv));
   }
 
   @override
-  int get hashCode => Object.hash(runtimeType, tvName);
+  int get hashCode => Object.hash(runtimeType, tv);
 
   /// Create a copy of AutoConnectState
   /// with the given fields replaced by the non-null parameter values.
@@ -328,50 +304,38 @@ class _$AutoConnectConnectingImpl implements AutoConnectConnecting {
   @optionalTypeArgs
   TResult when<TResult extends Object?>({
     required TResult Function() noSavedTv,
-    required TResult Function(String tvName) connecting,
-    required TResult Function(String tvId, String tvName, String host, int port)
-    ready,
-    required TResult Function(String tvName) rediscovering,
-    required TResult Function(String tvName, int attempt, int maxAttempts)
-    reconnecting,
-    required TResult Function(String tvId, String tvName, String reason)
-    pairingRequired,
-    required TResult Function(String reason, bool tvNotFound) failed,
+    required TResult Function(SavedTv tv) connecting,
+    required TResult Function(SavedTv tv) ready,
+    required TResult Function(SavedTv tv) unreachable,
+    required TResult Function(SavedTv tv) pairingRequired,
   }) {
-    return connecting(tvName);
+    return connecting(tv);
   }
 
   @override
   @optionalTypeArgs
   TResult? whenOrNull<TResult extends Object?>({
     TResult? Function()? noSavedTv,
-    TResult? Function(String tvName)? connecting,
-    TResult? Function(String tvId, String tvName, String host, int port)? ready,
-    TResult? Function(String tvName)? rediscovering,
-    TResult? Function(String tvName, int attempt, int maxAttempts)?
-    reconnecting,
-    TResult? Function(String tvId, String tvName, String reason)?
-    pairingRequired,
-    TResult? Function(String reason, bool tvNotFound)? failed,
+    TResult? Function(SavedTv tv)? connecting,
+    TResult? Function(SavedTv tv)? ready,
+    TResult? Function(SavedTv tv)? unreachable,
+    TResult? Function(SavedTv tv)? pairingRequired,
   }) {
-    return connecting?.call(tvName);
+    return connecting?.call(tv);
   }
 
   @override
   @optionalTypeArgs
   TResult maybeWhen<TResult extends Object?>({
     TResult Function()? noSavedTv,
-    TResult Function(String tvName)? connecting,
-    TResult Function(String tvId, String tvName, String host, int port)? ready,
-    TResult Function(String tvName)? rediscovering,
-    TResult Function(String tvName, int attempt, int maxAttempts)? reconnecting,
-    TResult Function(String tvId, String tvName, String reason)?
-    pairingRequired,
-    TResult Function(String reason, bool tvNotFound)? failed,
+    TResult Function(SavedTv tv)? connecting,
+    TResult Function(SavedTv tv)? ready,
+    TResult Function(SavedTv tv)? unreachable,
+    TResult Function(SavedTv tv)? pairingRequired,
     required TResult orElse(),
   }) {
     if (connecting != null) {
-      return connecting(tvName);
+      return connecting(tv);
     }
     return orElse();
   }
@@ -382,10 +346,8 @@ class _$AutoConnectConnectingImpl implements AutoConnectConnecting {
     required TResult Function(AutoConnectNoSavedTv value) noSavedTv,
     required TResult Function(AutoConnectConnecting value) connecting,
     required TResult Function(AutoConnectReady value) ready,
-    required TResult Function(AutoConnectRediscovering value) rediscovering,
-    required TResult Function(AutoConnectReconnecting value) reconnecting,
+    required TResult Function(AutoConnectUnreachable value) unreachable,
     required TResult Function(AutoConnectPairingRequired value) pairingRequired,
-    required TResult Function(AutoConnectFailed value) failed,
   }) {
     return connecting(this);
   }
@@ -396,10 +358,8 @@ class _$AutoConnectConnectingImpl implements AutoConnectConnecting {
     TResult? Function(AutoConnectNoSavedTv value)? noSavedTv,
     TResult? Function(AutoConnectConnecting value)? connecting,
     TResult? Function(AutoConnectReady value)? ready,
-    TResult? Function(AutoConnectRediscovering value)? rediscovering,
-    TResult? Function(AutoConnectReconnecting value)? reconnecting,
+    TResult? Function(AutoConnectUnreachable value)? unreachable,
     TResult? Function(AutoConnectPairingRequired value)? pairingRequired,
-    TResult? Function(AutoConnectFailed value)? failed,
   }) {
     return connecting?.call(this);
   }
@@ -410,10 +370,8 @@ class _$AutoConnectConnectingImpl implements AutoConnectConnecting {
     TResult Function(AutoConnectNoSavedTv value)? noSavedTv,
     TResult Function(AutoConnectConnecting value)? connecting,
     TResult Function(AutoConnectReady value)? ready,
-    TResult Function(AutoConnectRediscovering value)? rediscovering,
-    TResult Function(AutoConnectReconnecting value)? reconnecting,
+    TResult Function(AutoConnectUnreachable value)? unreachable,
     TResult Function(AutoConnectPairingRequired value)? pairingRequired,
-    TResult Function(AutoConnectFailed value)? failed,
     required TResult orElse(),
   }) {
     if (connecting != null) {
@@ -424,10 +382,10 @@ class _$AutoConnectConnectingImpl implements AutoConnectConnecting {
 }
 
 abstract class AutoConnectConnecting implements AutoConnectState {
-  const factory AutoConnectConnecting({required final String tvName}) =
+  const factory AutoConnectConnecting(final SavedTv tv) =
       _$AutoConnectConnectingImpl;
 
-  String get tvName;
+  SavedTv get tv;
 
   /// Create a copy of AutoConnectState
   /// with the given fields replaced by the non-null parameter values.
@@ -443,7 +401,9 @@ abstract class _$$AutoConnectReadyImplCopyWith<$Res> {
     $Res Function(_$AutoConnectReadyImpl) then,
   ) = __$$AutoConnectReadyImplCopyWithImpl<$Res>;
   @useResult
-  $Res call({String tvId, String tvName, String host, int port});
+  $Res call({SavedTv tv});
+
+  $SavedTvCopyWith<$Res> get tv;
 }
 
 /// @nodoc
@@ -459,60 +419,39 @@ class __$$AutoConnectReadyImplCopyWithImpl<$Res>
   /// with the given fields replaced by the non-null parameter values.
   @pragma('vm:prefer-inline')
   @override
-  $Res call({
-    Object? tvId = null,
-    Object? tvName = null,
-    Object? host = null,
-    Object? port = null,
-  }) {
+  $Res call({Object? tv = null}) {
     return _then(
       _$AutoConnectReadyImpl(
-        tvId: null == tvId
-            ? _value.tvId
-            : tvId // ignore: cast_nullable_to_non_nullable
-                  as String,
-        tvName: null == tvName
-            ? _value.tvName
-            : tvName // ignore: cast_nullable_to_non_nullable
-                  as String,
-        host: null == host
-            ? _value.host
-            : host // ignore: cast_nullable_to_non_nullable
-                  as String,
-        port: null == port
-            ? _value.port
-            : port // ignore: cast_nullable_to_non_nullable
-                  as int,
+        null == tv
+            ? _value.tv
+            : tv // ignore: cast_nullable_to_non_nullable
+                  as SavedTv,
       ),
     );
+  }
+
+  /// Create a copy of AutoConnectState
+  /// with the given fields replaced by the non-null parameter values.
+  @override
+  @pragma('vm:prefer-inline')
+  $SavedTvCopyWith<$Res> get tv {
+    return $SavedTvCopyWith<$Res>(_value.tv, (value) {
+      return _then(_value.copyWith(tv: value));
+    });
   }
 }
 
 /// @nodoc
 
 class _$AutoConnectReadyImpl implements AutoConnectReady {
-  const _$AutoConnectReadyImpl({
-    required this.tvId,
-    required this.tvName,
-    required this.host,
-    required this.port,
-  });
+  const _$AutoConnectReadyImpl(this.tv);
 
   @override
-  final String tvId;
-  @override
-  final String tvName;
-
-  /// Address the connection was actually established on. The remote screen
-  /// needs it: without a host it would try to connect to an empty string.
-  @override
-  final String host;
-  @override
-  final int port;
+  final SavedTv tv;
 
   @override
   String toString() {
-    return 'AutoConnectState.ready(tvId: $tvId, tvName: $tvName, host: $host, port: $port)';
+    return 'AutoConnectState.ready(tv: $tv)';
   }
 
   @override
@@ -520,14 +459,11 @@ class _$AutoConnectReadyImpl implements AutoConnectReady {
     return identical(this, other) ||
         (other.runtimeType == runtimeType &&
             other is _$AutoConnectReadyImpl &&
-            (identical(other.tvId, tvId) || other.tvId == tvId) &&
-            (identical(other.tvName, tvName) || other.tvName == tvName) &&
-            (identical(other.host, host) || other.host == host) &&
-            (identical(other.port, port) || other.port == port));
+            (identical(other.tv, tv) || other.tv == tv));
   }
 
   @override
-  int get hashCode => Object.hash(runtimeType, tvId, tvName, host, port);
+  int get hashCode => Object.hash(runtimeType, tv);
 
   /// Create a copy of AutoConnectState
   /// with the given fields replaced by the non-null parameter values.
@@ -544,50 +480,38 @@ class _$AutoConnectReadyImpl implements AutoConnectReady {
   @optionalTypeArgs
   TResult when<TResult extends Object?>({
     required TResult Function() noSavedTv,
-    required TResult Function(String tvName) connecting,
-    required TResult Function(String tvId, String tvName, String host, int port)
-    ready,
-    required TResult Function(String tvName) rediscovering,
-    required TResult Function(String tvName, int attempt, int maxAttempts)
-    reconnecting,
-    required TResult Function(String tvId, String tvName, String reason)
-    pairingRequired,
-    required TResult Function(String reason, bool tvNotFound) failed,
+    required TResult Function(SavedTv tv) connecting,
+    required TResult Function(SavedTv tv) ready,
+    required TResult Function(SavedTv tv) unreachable,
+    required TResult Function(SavedTv tv) pairingRequired,
   }) {
-    return ready(tvId, tvName, host, port);
+    return ready(tv);
   }
 
   @override
   @optionalTypeArgs
   TResult? whenOrNull<TResult extends Object?>({
     TResult? Function()? noSavedTv,
-    TResult? Function(String tvName)? connecting,
-    TResult? Function(String tvId, String tvName, String host, int port)? ready,
-    TResult? Function(String tvName)? rediscovering,
-    TResult? Function(String tvName, int attempt, int maxAttempts)?
-    reconnecting,
-    TResult? Function(String tvId, String tvName, String reason)?
-    pairingRequired,
-    TResult? Function(String reason, bool tvNotFound)? failed,
+    TResult? Function(SavedTv tv)? connecting,
+    TResult? Function(SavedTv tv)? ready,
+    TResult? Function(SavedTv tv)? unreachable,
+    TResult? Function(SavedTv tv)? pairingRequired,
   }) {
-    return ready?.call(tvId, tvName, host, port);
+    return ready?.call(tv);
   }
 
   @override
   @optionalTypeArgs
   TResult maybeWhen<TResult extends Object?>({
     TResult Function()? noSavedTv,
-    TResult Function(String tvName)? connecting,
-    TResult Function(String tvId, String tvName, String host, int port)? ready,
-    TResult Function(String tvName)? rediscovering,
-    TResult Function(String tvName, int attempt, int maxAttempts)? reconnecting,
-    TResult Function(String tvId, String tvName, String reason)?
-    pairingRequired,
-    TResult Function(String reason, bool tvNotFound)? failed,
+    TResult Function(SavedTv tv)? connecting,
+    TResult Function(SavedTv tv)? ready,
+    TResult Function(SavedTv tv)? unreachable,
+    TResult Function(SavedTv tv)? pairingRequired,
     required TResult orElse(),
   }) {
     if (ready != null) {
-      return ready(tvId, tvName, host, port);
+      return ready(tv);
     }
     return orElse();
   }
@@ -598,10 +522,8 @@ class _$AutoConnectReadyImpl implements AutoConnectReady {
     required TResult Function(AutoConnectNoSavedTv value) noSavedTv,
     required TResult Function(AutoConnectConnecting value) connecting,
     required TResult Function(AutoConnectReady value) ready,
-    required TResult Function(AutoConnectRediscovering value) rediscovering,
-    required TResult Function(AutoConnectReconnecting value) reconnecting,
+    required TResult Function(AutoConnectUnreachable value) unreachable,
     required TResult Function(AutoConnectPairingRequired value) pairingRequired,
-    required TResult Function(AutoConnectFailed value) failed,
   }) {
     return ready(this);
   }
@@ -612,10 +534,8 @@ class _$AutoConnectReadyImpl implements AutoConnectReady {
     TResult? Function(AutoConnectNoSavedTv value)? noSavedTv,
     TResult? Function(AutoConnectConnecting value)? connecting,
     TResult? Function(AutoConnectReady value)? ready,
-    TResult? Function(AutoConnectRediscovering value)? rediscovering,
-    TResult? Function(AutoConnectReconnecting value)? reconnecting,
+    TResult? Function(AutoConnectUnreachable value)? unreachable,
     TResult? Function(AutoConnectPairingRequired value)? pairingRequired,
-    TResult? Function(AutoConnectFailed value)? failed,
   }) {
     return ready?.call(this);
   }
@@ -626,10 +546,8 @@ class _$AutoConnectReadyImpl implements AutoConnectReady {
     TResult Function(AutoConnectNoSavedTv value)? noSavedTv,
     TResult Function(AutoConnectConnecting value)? connecting,
     TResult Function(AutoConnectReady value)? ready,
-    TResult Function(AutoConnectRediscovering value)? rediscovering,
-    TResult Function(AutoConnectReconnecting value)? reconnecting,
+    TResult Function(AutoConnectUnreachable value)? unreachable,
     TResult Function(AutoConnectPairingRequired value)? pairingRequired,
-    TResult Function(AutoConnectFailed value)? failed,
     required TResult orElse(),
   }) {
     if (ready != null) {
@@ -640,20 +558,9 @@ class _$AutoConnectReadyImpl implements AutoConnectReady {
 }
 
 abstract class AutoConnectReady implements AutoConnectState {
-  const factory AutoConnectReady({
-    required final String tvId,
-    required final String tvName,
-    required final String host,
-    required final int port,
-  }) = _$AutoConnectReadyImpl;
+  const factory AutoConnectReady(final SavedTv tv) = _$AutoConnectReadyImpl;
 
-  String get tvId;
-  String get tvName;
-
-  /// Address the connection was actually established on. The remote screen
-  /// needs it: without a host it would try to connect to an empty string.
-  String get host;
-  int get port;
+  SavedTv get tv;
 
   /// Create a copy of AutoConnectState
   /// with the given fields replaced by the non-null parameter values.
@@ -663,123 +570,124 @@ abstract class AutoConnectReady implements AutoConnectState {
 }
 
 /// @nodoc
-abstract class _$$AutoConnectRediscoveringImplCopyWith<$Res> {
-  factory _$$AutoConnectRediscoveringImplCopyWith(
-    _$AutoConnectRediscoveringImpl value,
-    $Res Function(_$AutoConnectRediscoveringImpl) then,
-  ) = __$$AutoConnectRediscoveringImplCopyWithImpl<$Res>;
+abstract class _$$AutoConnectUnreachableImplCopyWith<$Res> {
+  factory _$$AutoConnectUnreachableImplCopyWith(
+    _$AutoConnectUnreachableImpl value,
+    $Res Function(_$AutoConnectUnreachableImpl) then,
+  ) = __$$AutoConnectUnreachableImplCopyWithImpl<$Res>;
   @useResult
-  $Res call({String tvName});
+  $Res call({SavedTv tv});
+
+  $SavedTvCopyWith<$Res> get tv;
 }
 
 /// @nodoc
-class __$$AutoConnectRediscoveringImplCopyWithImpl<$Res>
-    extends _$AutoConnectStateCopyWithImpl<$Res, _$AutoConnectRediscoveringImpl>
-    implements _$$AutoConnectRediscoveringImplCopyWith<$Res> {
-  __$$AutoConnectRediscoveringImplCopyWithImpl(
-    _$AutoConnectRediscoveringImpl _value,
-    $Res Function(_$AutoConnectRediscoveringImpl) _then,
+class __$$AutoConnectUnreachableImplCopyWithImpl<$Res>
+    extends _$AutoConnectStateCopyWithImpl<$Res, _$AutoConnectUnreachableImpl>
+    implements _$$AutoConnectUnreachableImplCopyWith<$Res> {
+  __$$AutoConnectUnreachableImplCopyWithImpl(
+    _$AutoConnectUnreachableImpl _value,
+    $Res Function(_$AutoConnectUnreachableImpl) _then,
   ) : super(_value, _then);
 
   /// Create a copy of AutoConnectState
   /// with the given fields replaced by the non-null parameter values.
   @pragma('vm:prefer-inline')
   @override
-  $Res call({Object? tvName = null}) {
+  $Res call({Object? tv = null}) {
     return _then(
-      _$AutoConnectRediscoveringImpl(
-        tvName: null == tvName
-            ? _value.tvName
-            : tvName // ignore: cast_nullable_to_non_nullable
-                  as String,
+      _$AutoConnectUnreachableImpl(
+        null == tv
+            ? _value.tv
+            : tv // ignore: cast_nullable_to_non_nullable
+                  as SavedTv,
       ),
     );
+  }
+
+  /// Create a copy of AutoConnectState
+  /// with the given fields replaced by the non-null parameter values.
+  @override
+  @pragma('vm:prefer-inline')
+  $SavedTvCopyWith<$Res> get tv {
+    return $SavedTvCopyWith<$Res>(_value.tv, (value) {
+      return _then(_value.copyWith(tv: value));
+    });
   }
 }
 
 /// @nodoc
 
-class _$AutoConnectRediscoveringImpl implements AutoConnectRediscovering {
-  const _$AutoConnectRediscoveringImpl({required this.tvName});
+class _$AutoConnectUnreachableImpl implements AutoConnectUnreachable {
+  const _$AutoConnectUnreachableImpl(this.tv);
 
   @override
-  final String tvName;
+  final SavedTv tv;
 
   @override
   String toString() {
-    return 'AutoConnectState.rediscovering(tvName: $tvName)';
+    return 'AutoConnectState.unreachable(tv: $tv)';
   }
 
   @override
   bool operator ==(Object other) {
     return identical(this, other) ||
         (other.runtimeType == runtimeType &&
-            other is _$AutoConnectRediscoveringImpl &&
-            (identical(other.tvName, tvName) || other.tvName == tvName));
+            other is _$AutoConnectUnreachableImpl &&
+            (identical(other.tv, tv) || other.tv == tv));
   }
 
   @override
-  int get hashCode => Object.hash(runtimeType, tvName);
+  int get hashCode => Object.hash(runtimeType, tv);
 
   /// Create a copy of AutoConnectState
   /// with the given fields replaced by the non-null parameter values.
   @JsonKey(includeFromJson: false, includeToJson: false)
   @override
   @pragma('vm:prefer-inline')
-  _$$AutoConnectRediscoveringImplCopyWith<_$AutoConnectRediscoveringImpl>
+  _$$AutoConnectUnreachableImplCopyWith<_$AutoConnectUnreachableImpl>
   get copyWith =>
-      __$$AutoConnectRediscoveringImplCopyWithImpl<
-        _$AutoConnectRediscoveringImpl
-      >(this, _$identity);
+      __$$AutoConnectUnreachableImplCopyWithImpl<_$AutoConnectUnreachableImpl>(
+        this,
+        _$identity,
+      );
 
   @override
   @optionalTypeArgs
   TResult when<TResult extends Object?>({
     required TResult Function() noSavedTv,
-    required TResult Function(String tvName) connecting,
-    required TResult Function(String tvId, String tvName, String host, int port)
-    ready,
-    required TResult Function(String tvName) rediscovering,
-    required TResult Function(String tvName, int attempt, int maxAttempts)
-    reconnecting,
-    required TResult Function(String tvId, String tvName, String reason)
-    pairingRequired,
-    required TResult Function(String reason, bool tvNotFound) failed,
+    required TResult Function(SavedTv tv) connecting,
+    required TResult Function(SavedTv tv) ready,
+    required TResult Function(SavedTv tv) unreachable,
+    required TResult Function(SavedTv tv) pairingRequired,
   }) {
-    return rediscovering(tvName);
+    return unreachable(tv);
   }
 
   @override
   @optionalTypeArgs
   TResult? whenOrNull<TResult extends Object?>({
     TResult? Function()? noSavedTv,
-    TResult? Function(String tvName)? connecting,
-    TResult? Function(String tvId, String tvName, String host, int port)? ready,
-    TResult? Function(String tvName)? rediscovering,
-    TResult? Function(String tvName, int attempt, int maxAttempts)?
-    reconnecting,
-    TResult? Function(String tvId, String tvName, String reason)?
-    pairingRequired,
-    TResult? Function(String reason, bool tvNotFound)? failed,
+    TResult? Function(SavedTv tv)? connecting,
+    TResult? Function(SavedTv tv)? ready,
+    TResult? Function(SavedTv tv)? unreachable,
+    TResult? Function(SavedTv tv)? pairingRequired,
   }) {
-    return rediscovering?.call(tvName);
+    return unreachable?.call(tv);
   }
 
   @override
   @optionalTypeArgs
   TResult maybeWhen<TResult extends Object?>({
     TResult Function()? noSavedTv,
-    TResult Function(String tvName)? connecting,
-    TResult Function(String tvId, String tvName, String host, int port)? ready,
-    TResult Function(String tvName)? rediscovering,
-    TResult Function(String tvName, int attempt, int maxAttempts)? reconnecting,
-    TResult Function(String tvId, String tvName, String reason)?
-    pairingRequired,
-    TResult Function(String reason, bool tvNotFound)? failed,
+    TResult Function(SavedTv tv)? connecting,
+    TResult Function(SavedTv tv)? ready,
+    TResult Function(SavedTv tv)? unreachable,
+    TResult Function(SavedTv tv)? pairingRequired,
     required TResult orElse(),
   }) {
-    if (rediscovering != null) {
-      return rediscovering(tvName);
+    if (unreachable != null) {
+      return unreachable(tv);
     }
     return orElse();
   }
@@ -790,12 +698,10 @@ class _$AutoConnectRediscoveringImpl implements AutoConnectRediscovering {
     required TResult Function(AutoConnectNoSavedTv value) noSavedTv,
     required TResult Function(AutoConnectConnecting value) connecting,
     required TResult Function(AutoConnectReady value) ready,
-    required TResult Function(AutoConnectRediscovering value) rediscovering,
-    required TResult Function(AutoConnectReconnecting value) reconnecting,
+    required TResult Function(AutoConnectUnreachable value) unreachable,
     required TResult Function(AutoConnectPairingRequired value) pairingRequired,
-    required TResult Function(AutoConnectFailed value) failed,
   }) {
-    return rediscovering(this);
+    return unreachable(this);
   }
 
   @override
@@ -804,12 +710,10 @@ class _$AutoConnectRediscoveringImpl implements AutoConnectRediscovering {
     TResult? Function(AutoConnectNoSavedTv value)? noSavedTv,
     TResult? Function(AutoConnectConnecting value)? connecting,
     TResult? Function(AutoConnectReady value)? ready,
-    TResult? Function(AutoConnectRediscovering value)? rediscovering,
-    TResult? Function(AutoConnectReconnecting value)? reconnecting,
+    TResult? Function(AutoConnectUnreachable value)? unreachable,
     TResult? Function(AutoConnectPairingRequired value)? pairingRequired,
-    TResult? Function(AutoConnectFailed value)? failed,
   }) {
-    return rediscovering?.call(this);
+    return unreachable?.call(this);
   }
 
   @override
@@ -818,239 +722,27 @@ class _$AutoConnectRediscoveringImpl implements AutoConnectRediscovering {
     TResult Function(AutoConnectNoSavedTv value)? noSavedTv,
     TResult Function(AutoConnectConnecting value)? connecting,
     TResult Function(AutoConnectReady value)? ready,
-    TResult Function(AutoConnectRediscovering value)? rediscovering,
-    TResult Function(AutoConnectReconnecting value)? reconnecting,
+    TResult Function(AutoConnectUnreachable value)? unreachable,
     TResult Function(AutoConnectPairingRequired value)? pairingRequired,
-    TResult Function(AutoConnectFailed value)? failed,
     required TResult orElse(),
   }) {
-    if (rediscovering != null) {
-      return rediscovering(this);
+    if (unreachable != null) {
+      return unreachable(this);
     }
     return orElse();
   }
 }
 
-abstract class AutoConnectRediscovering implements AutoConnectState {
-  const factory AutoConnectRediscovering({required final String tvName}) =
-      _$AutoConnectRediscoveringImpl;
+abstract class AutoConnectUnreachable implements AutoConnectState {
+  const factory AutoConnectUnreachable(final SavedTv tv) =
+      _$AutoConnectUnreachableImpl;
 
-  String get tvName;
-
-  /// Create a copy of AutoConnectState
-  /// with the given fields replaced by the non-null parameter values.
-  @JsonKey(includeFromJson: false, includeToJson: false)
-  _$$AutoConnectRediscoveringImplCopyWith<_$AutoConnectRediscoveringImpl>
-  get copyWith => throw _privateConstructorUsedError;
-}
-
-/// @nodoc
-abstract class _$$AutoConnectReconnectingImplCopyWith<$Res> {
-  factory _$$AutoConnectReconnectingImplCopyWith(
-    _$AutoConnectReconnectingImpl value,
-    $Res Function(_$AutoConnectReconnectingImpl) then,
-  ) = __$$AutoConnectReconnectingImplCopyWithImpl<$Res>;
-  @useResult
-  $Res call({String tvName, int attempt, int maxAttempts});
-}
-
-/// @nodoc
-class __$$AutoConnectReconnectingImplCopyWithImpl<$Res>
-    extends _$AutoConnectStateCopyWithImpl<$Res, _$AutoConnectReconnectingImpl>
-    implements _$$AutoConnectReconnectingImplCopyWith<$Res> {
-  __$$AutoConnectReconnectingImplCopyWithImpl(
-    _$AutoConnectReconnectingImpl _value,
-    $Res Function(_$AutoConnectReconnectingImpl) _then,
-  ) : super(_value, _then);
-
-  /// Create a copy of AutoConnectState
-  /// with the given fields replaced by the non-null parameter values.
-  @pragma('vm:prefer-inline')
-  @override
-  $Res call({
-    Object? tvName = null,
-    Object? attempt = null,
-    Object? maxAttempts = null,
-  }) {
-    return _then(
-      _$AutoConnectReconnectingImpl(
-        tvName: null == tvName
-            ? _value.tvName
-            : tvName // ignore: cast_nullable_to_non_nullable
-                  as String,
-        attempt: null == attempt
-            ? _value.attempt
-            : attempt // ignore: cast_nullable_to_non_nullable
-                  as int,
-        maxAttempts: null == maxAttempts
-            ? _value.maxAttempts
-            : maxAttempts // ignore: cast_nullable_to_non_nullable
-                  as int,
-      ),
-    );
-  }
-}
-
-/// @nodoc
-
-class _$AutoConnectReconnectingImpl implements AutoConnectReconnecting {
-  const _$AutoConnectReconnectingImpl({
-    required this.tvName,
-    required this.attempt,
-    required this.maxAttempts,
-  });
-
-  @override
-  final String tvName;
-  @override
-  final int attempt;
-  @override
-  final int maxAttempts;
-
-  @override
-  String toString() {
-    return 'AutoConnectState.reconnecting(tvName: $tvName, attempt: $attempt, maxAttempts: $maxAttempts)';
-  }
-
-  @override
-  bool operator ==(Object other) {
-    return identical(this, other) ||
-        (other.runtimeType == runtimeType &&
-            other is _$AutoConnectReconnectingImpl &&
-            (identical(other.tvName, tvName) || other.tvName == tvName) &&
-            (identical(other.attempt, attempt) || other.attempt == attempt) &&
-            (identical(other.maxAttempts, maxAttempts) ||
-                other.maxAttempts == maxAttempts));
-  }
-
-  @override
-  int get hashCode => Object.hash(runtimeType, tvName, attempt, maxAttempts);
+  SavedTv get tv;
 
   /// Create a copy of AutoConnectState
   /// with the given fields replaced by the non-null parameter values.
   @JsonKey(includeFromJson: false, includeToJson: false)
-  @override
-  @pragma('vm:prefer-inline')
-  _$$AutoConnectReconnectingImplCopyWith<_$AutoConnectReconnectingImpl>
-  get copyWith =>
-      __$$AutoConnectReconnectingImplCopyWithImpl<
-        _$AutoConnectReconnectingImpl
-      >(this, _$identity);
-
-  @override
-  @optionalTypeArgs
-  TResult when<TResult extends Object?>({
-    required TResult Function() noSavedTv,
-    required TResult Function(String tvName) connecting,
-    required TResult Function(String tvId, String tvName, String host, int port)
-    ready,
-    required TResult Function(String tvName) rediscovering,
-    required TResult Function(String tvName, int attempt, int maxAttempts)
-    reconnecting,
-    required TResult Function(String tvId, String tvName, String reason)
-    pairingRequired,
-    required TResult Function(String reason, bool tvNotFound) failed,
-  }) {
-    return reconnecting(tvName, attempt, maxAttempts);
-  }
-
-  @override
-  @optionalTypeArgs
-  TResult? whenOrNull<TResult extends Object?>({
-    TResult? Function()? noSavedTv,
-    TResult? Function(String tvName)? connecting,
-    TResult? Function(String tvId, String tvName, String host, int port)? ready,
-    TResult? Function(String tvName)? rediscovering,
-    TResult? Function(String tvName, int attempt, int maxAttempts)?
-    reconnecting,
-    TResult? Function(String tvId, String tvName, String reason)?
-    pairingRequired,
-    TResult? Function(String reason, bool tvNotFound)? failed,
-  }) {
-    return reconnecting?.call(tvName, attempt, maxAttempts);
-  }
-
-  @override
-  @optionalTypeArgs
-  TResult maybeWhen<TResult extends Object?>({
-    TResult Function()? noSavedTv,
-    TResult Function(String tvName)? connecting,
-    TResult Function(String tvId, String tvName, String host, int port)? ready,
-    TResult Function(String tvName)? rediscovering,
-    TResult Function(String tvName, int attempt, int maxAttempts)? reconnecting,
-    TResult Function(String tvId, String tvName, String reason)?
-    pairingRequired,
-    TResult Function(String reason, bool tvNotFound)? failed,
-    required TResult orElse(),
-  }) {
-    if (reconnecting != null) {
-      return reconnecting(tvName, attempt, maxAttempts);
-    }
-    return orElse();
-  }
-
-  @override
-  @optionalTypeArgs
-  TResult map<TResult extends Object?>({
-    required TResult Function(AutoConnectNoSavedTv value) noSavedTv,
-    required TResult Function(AutoConnectConnecting value) connecting,
-    required TResult Function(AutoConnectReady value) ready,
-    required TResult Function(AutoConnectRediscovering value) rediscovering,
-    required TResult Function(AutoConnectReconnecting value) reconnecting,
-    required TResult Function(AutoConnectPairingRequired value) pairingRequired,
-    required TResult Function(AutoConnectFailed value) failed,
-  }) {
-    return reconnecting(this);
-  }
-
-  @override
-  @optionalTypeArgs
-  TResult? mapOrNull<TResult extends Object?>({
-    TResult? Function(AutoConnectNoSavedTv value)? noSavedTv,
-    TResult? Function(AutoConnectConnecting value)? connecting,
-    TResult? Function(AutoConnectReady value)? ready,
-    TResult? Function(AutoConnectRediscovering value)? rediscovering,
-    TResult? Function(AutoConnectReconnecting value)? reconnecting,
-    TResult? Function(AutoConnectPairingRequired value)? pairingRequired,
-    TResult? Function(AutoConnectFailed value)? failed,
-  }) {
-    return reconnecting?.call(this);
-  }
-
-  @override
-  @optionalTypeArgs
-  TResult maybeMap<TResult extends Object?>({
-    TResult Function(AutoConnectNoSavedTv value)? noSavedTv,
-    TResult Function(AutoConnectConnecting value)? connecting,
-    TResult Function(AutoConnectReady value)? ready,
-    TResult Function(AutoConnectRediscovering value)? rediscovering,
-    TResult Function(AutoConnectReconnecting value)? reconnecting,
-    TResult Function(AutoConnectPairingRequired value)? pairingRequired,
-    TResult Function(AutoConnectFailed value)? failed,
-    required TResult orElse(),
-  }) {
-    if (reconnecting != null) {
-      return reconnecting(this);
-    }
-    return orElse();
-  }
-}
-
-abstract class AutoConnectReconnecting implements AutoConnectState {
-  const factory AutoConnectReconnecting({
-    required final String tvName,
-    required final int attempt,
-    required final int maxAttempts,
-  }) = _$AutoConnectReconnectingImpl;
-
-  String get tvName;
-  int get attempt;
-  int get maxAttempts;
-
-  /// Create a copy of AutoConnectState
-  /// with the given fields replaced by the non-null parameter values.
-  @JsonKey(includeFromJson: false, includeToJson: false)
-  _$$AutoConnectReconnectingImplCopyWith<_$AutoConnectReconnectingImpl>
+  _$$AutoConnectUnreachableImplCopyWith<_$AutoConnectUnreachableImpl>
   get copyWith => throw _privateConstructorUsedError;
 }
 
@@ -1061,7 +753,9 @@ abstract class _$$AutoConnectPairingRequiredImplCopyWith<$Res> {
     $Res Function(_$AutoConnectPairingRequiredImpl) then,
   ) = __$$AutoConnectPairingRequiredImplCopyWithImpl<$Res>;
   @useResult
-  $Res call({String tvId, String tvName, String reason});
+  $Res call({SavedTv tv});
+
+  $SavedTvCopyWith<$Res> get tv;
 }
 
 /// @nodoc
@@ -1078,49 +772,39 @@ class __$$AutoConnectPairingRequiredImplCopyWithImpl<$Res>
   /// with the given fields replaced by the non-null parameter values.
   @pragma('vm:prefer-inline')
   @override
-  $Res call({
-    Object? tvId = null,
-    Object? tvName = null,
-    Object? reason = null,
-  }) {
+  $Res call({Object? tv = null}) {
     return _then(
       _$AutoConnectPairingRequiredImpl(
-        tvId: null == tvId
-            ? _value.tvId
-            : tvId // ignore: cast_nullable_to_non_nullable
-                  as String,
-        tvName: null == tvName
-            ? _value.tvName
-            : tvName // ignore: cast_nullable_to_non_nullable
-                  as String,
-        reason: null == reason
-            ? _value.reason
-            : reason // ignore: cast_nullable_to_non_nullable
-                  as String,
+        null == tv
+            ? _value.tv
+            : tv // ignore: cast_nullable_to_non_nullable
+                  as SavedTv,
       ),
     );
+  }
+
+  /// Create a copy of AutoConnectState
+  /// with the given fields replaced by the non-null parameter values.
+  @override
+  @pragma('vm:prefer-inline')
+  $SavedTvCopyWith<$Res> get tv {
+    return $SavedTvCopyWith<$Res>(_value.tv, (value) {
+      return _then(_value.copyWith(tv: value));
+    });
   }
 }
 
 /// @nodoc
 
 class _$AutoConnectPairingRequiredImpl implements AutoConnectPairingRequired {
-  const _$AutoConnectPairingRequiredImpl({
-    required this.tvId,
-    required this.tvName,
-    required this.reason,
-  });
+  const _$AutoConnectPairingRequiredImpl(this.tv);
 
   @override
-  final String tvId;
-  @override
-  final String tvName;
-  @override
-  final String reason;
+  final SavedTv tv;
 
   @override
   String toString() {
-    return 'AutoConnectState.pairingRequired(tvId: $tvId, tvName: $tvName, reason: $reason)';
+    return 'AutoConnectState.pairingRequired(tv: $tv)';
   }
 
   @override
@@ -1128,13 +812,11 @@ class _$AutoConnectPairingRequiredImpl implements AutoConnectPairingRequired {
     return identical(this, other) ||
         (other.runtimeType == runtimeType &&
             other is _$AutoConnectPairingRequiredImpl &&
-            (identical(other.tvId, tvId) || other.tvId == tvId) &&
-            (identical(other.tvName, tvName) || other.tvName == tvName) &&
-            (identical(other.reason, reason) || other.reason == reason));
+            (identical(other.tv, tv) || other.tv == tv));
   }
 
   @override
-  int get hashCode => Object.hash(runtimeType, tvId, tvName, reason);
+  int get hashCode => Object.hash(runtimeType, tv);
 
   /// Create a copy of AutoConnectState
   /// with the given fields replaced by the non-null parameter values.
@@ -1151,50 +833,38 @@ class _$AutoConnectPairingRequiredImpl implements AutoConnectPairingRequired {
   @optionalTypeArgs
   TResult when<TResult extends Object?>({
     required TResult Function() noSavedTv,
-    required TResult Function(String tvName) connecting,
-    required TResult Function(String tvId, String tvName, String host, int port)
-    ready,
-    required TResult Function(String tvName) rediscovering,
-    required TResult Function(String tvName, int attempt, int maxAttempts)
-    reconnecting,
-    required TResult Function(String tvId, String tvName, String reason)
-    pairingRequired,
-    required TResult Function(String reason, bool tvNotFound) failed,
+    required TResult Function(SavedTv tv) connecting,
+    required TResult Function(SavedTv tv) ready,
+    required TResult Function(SavedTv tv) unreachable,
+    required TResult Function(SavedTv tv) pairingRequired,
   }) {
-    return pairingRequired(tvId, tvName, reason);
+    return pairingRequired(tv);
   }
 
   @override
   @optionalTypeArgs
   TResult? whenOrNull<TResult extends Object?>({
     TResult? Function()? noSavedTv,
-    TResult? Function(String tvName)? connecting,
-    TResult? Function(String tvId, String tvName, String host, int port)? ready,
-    TResult? Function(String tvName)? rediscovering,
-    TResult? Function(String tvName, int attempt, int maxAttempts)?
-    reconnecting,
-    TResult? Function(String tvId, String tvName, String reason)?
-    pairingRequired,
-    TResult? Function(String reason, bool tvNotFound)? failed,
+    TResult? Function(SavedTv tv)? connecting,
+    TResult? Function(SavedTv tv)? ready,
+    TResult? Function(SavedTv tv)? unreachable,
+    TResult? Function(SavedTv tv)? pairingRequired,
   }) {
-    return pairingRequired?.call(tvId, tvName, reason);
+    return pairingRequired?.call(tv);
   }
 
   @override
   @optionalTypeArgs
   TResult maybeWhen<TResult extends Object?>({
     TResult Function()? noSavedTv,
-    TResult Function(String tvName)? connecting,
-    TResult Function(String tvId, String tvName, String host, int port)? ready,
-    TResult Function(String tvName)? rediscovering,
-    TResult Function(String tvName, int attempt, int maxAttempts)? reconnecting,
-    TResult Function(String tvId, String tvName, String reason)?
-    pairingRequired,
-    TResult Function(String reason, bool tvNotFound)? failed,
+    TResult Function(SavedTv tv)? connecting,
+    TResult Function(SavedTv tv)? ready,
+    TResult Function(SavedTv tv)? unreachable,
+    TResult Function(SavedTv tv)? pairingRequired,
     required TResult orElse(),
   }) {
     if (pairingRequired != null) {
-      return pairingRequired(tvId, tvName, reason);
+      return pairingRequired(tv);
     }
     return orElse();
   }
@@ -1205,10 +875,8 @@ class _$AutoConnectPairingRequiredImpl implements AutoConnectPairingRequired {
     required TResult Function(AutoConnectNoSavedTv value) noSavedTv,
     required TResult Function(AutoConnectConnecting value) connecting,
     required TResult Function(AutoConnectReady value) ready,
-    required TResult Function(AutoConnectRediscovering value) rediscovering,
-    required TResult Function(AutoConnectReconnecting value) reconnecting,
+    required TResult Function(AutoConnectUnreachable value) unreachable,
     required TResult Function(AutoConnectPairingRequired value) pairingRequired,
-    required TResult Function(AutoConnectFailed value) failed,
   }) {
     return pairingRequired(this);
   }
@@ -1219,10 +887,8 @@ class _$AutoConnectPairingRequiredImpl implements AutoConnectPairingRequired {
     TResult? Function(AutoConnectNoSavedTv value)? noSavedTv,
     TResult? Function(AutoConnectConnecting value)? connecting,
     TResult? Function(AutoConnectReady value)? ready,
-    TResult? Function(AutoConnectRediscovering value)? rediscovering,
-    TResult? Function(AutoConnectReconnecting value)? reconnecting,
+    TResult? Function(AutoConnectUnreachable value)? unreachable,
     TResult? Function(AutoConnectPairingRequired value)? pairingRequired,
-    TResult? Function(AutoConnectFailed value)? failed,
   }) {
     return pairingRequired?.call(this);
   }
@@ -1233,10 +899,8 @@ class _$AutoConnectPairingRequiredImpl implements AutoConnectPairingRequired {
     TResult Function(AutoConnectNoSavedTv value)? noSavedTv,
     TResult Function(AutoConnectConnecting value)? connecting,
     TResult Function(AutoConnectReady value)? ready,
-    TResult Function(AutoConnectRediscovering value)? rediscovering,
-    TResult Function(AutoConnectReconnecting value)? reconnecting,
+    TResult Function(AutoConnectUnreachable value)? unreachable,
     TResult Function(AutoConnectPairingRequired value)? pairingRequired,
-    TResult Function(AutoConnectFailed value)? failed,
     required TResult orElse(),
   }) {
     if (pairingRequired != null) {
@@ -1247,215 +911,14 @@ class _$AutoConnectPairingRequiredImpl implements AutoConnectPairingRequired {
 }
 
 abstract class AutoConnectPairingRequired implements AutoConnectState {
-  const factory AutoConnectPairingRequired({
-    required final String tvId,
-    required final String tvName,
-    required final String reason,
-  }) = _$AutoConnectPairingRequiredImpl;
+  const factory AutoConnectPairingRequired(final SavedTv tv) =
+      _$AutoConnectPairingRequiredImpl;
 
-  String get tvId;
-  String get tvName;
-  String get reason;
+  SavedTv get tv;
 
   /// Create a copy of AutoConnectState
   /// with the given fields replaced by the non-null parameter values.
   @JsonKey(includeFromJson: false, includeToJson: false)
   _$$AutoConnectPairingRequiredImplCopyWith<_$AutoConnectPairingRequiredImpl>
   get copyWith => throw _privateConstructorUsedError;
-}
-
-/// @nodoc
-abstract class _$$AutoConnectFailedImplCopyWith<$Res> {
-  factory _$$AutoConnectFailedImplCopyWith(
-    _$AutoConnectFailedImpl value,
-    $Res Function(_$AutoConnectFailedImpl) then,
-  ) = __$$AutoConnectFailedImplCopyWithImpl<$Res>;
-  @useResult
-  $Res call({String reason, bool tvNotFound});
-}
-
-/// @nodoc
-class __$$AutoConnectFailedImplCopyWithImpl<$Res>
-    extends _$AutoConnectStateCopyWithImpl<$Res, _$AutoConnectFailedImpl>
-    implements _$$AutoConnectFailedImplCopyWith<$Res> {
-  __$$AutoConnectFailedImplCopyWithImpl(
-    _$AutoConnectFailedImpl _value,
-    $Res Function(_$AutoConnectFailedImpl) _then,
-  ) : super(_value, _then);
-
-  /// Create a copy of AutoConnectState
-  /// with the given fields replaced by the non-null parameter values.
-  @pragma('vm:prefer-inline')
-  @override
-  $Res call({Object? reason = null, Object? tvNotFound = null}) {
-    return _then(
-      _$AutoConnectFailedImpl(
-        reason: null == reason
-            ? _value.reason
-            : reason // ignore: cast_nullable_to_non_nullable
-                  as String,
-        tvNotFound: null == tvNotFound
-            ? _value.tvNotFound
-            : tvNotFound // ignore: cast_nullable_to_non_nullable
-                  as bool,
-      ),
-    );
-  }
-}
-
-/// @nodoc
-
-class _$AutoConnectFailedImpl implements AutoConnectFailed {
-  const _$AutoConnectFailedImpl({
-    required this.reason,
-    required this.tvNotFound,
-  });
-
-  @override
-  final String reason;
-  @override
-  final bool tvNotFound;
-
-  @override
-  String toString() {
-    return 'AutoConnectState.failed(reason: $reason, tvNotFound: $tvNotFound)';
-  }
-
-  @override
-  bool operator ==(Object other) {
-    return identical(this, other) ||
-        (other.runtimeType == runtimeType &&
-            other is _$AutoConnectFailedImpl &&
-            (identical(other.reason, reason) || other.reason == reason) &&
-            (identical(other.tvNotFound, tvNotFound) ||
-                other.tvNotFound == tvNotFound));
-  }
-
-  @override
-  int get hashCode => Object.hash(runtimeType, reason, tvNotFound);
-
-  /// Create a copy of AutoConnectState
-  /// with the given fields replaced by the non-null parameter values.
-  @JsonKey(includeFromJson: false, includeToJson: false)
-  @override
-  @pragma('vm:prefer-inline')
-  _$$AutoConnectFailedImplCopyWith<_$AutoConnectFailedImpl> get copyWith =>
-      __$$AutoConnectFailedImplCopyWithImpl<_$AutoConnectFailedImpl>(
-        this,
-        _$identity,
-      );
-
-  @override
-  @optionalTypeArgs
-  TResult when<TResult extends Object?>({
-    required TResult Function() noSavedTv,
-    required TResult Function(String tvName) connecting,
-    required TResult Function(String tvId, String tvName, String host, int port)
-    ready,
-    required TResult Function(String tvName) rediscovering,
-    required TResult Function(String tvName, int attempt, int maxAttempts)
-    reconnecting,
-    required TResult Function(String tvId, String tvName, String reason)
-    pairingRequired,
-    required TResult Function(String reason, bool tvNotFound) failed,
-  }) {
-    return failed(reason, tvNotFound);
-  }
-
-  @override
-  @optionalTypeArgs
-  TResult? whenOrNull<TResult extends Object?>({
-    TResult? Function()? noSavedTv,
-    TResult? Function(String tvName)? connecting,
-    TResult? Function(String tvId, String tvName, String host, int port)? ready,
-    TResult? Function(String tvName)? rediscovering,
-    TResult? Function(String tvName, int attempt, int maxAttempts)?
-    reconnecting,
-    TResult? Function(String tvId, String tvName, String reason)?
-    pairingRequired,
-    TResult? Function(String reason, bool tvNotFound)? failed,
-  }) {
-    return failed?.call(reason, tvNotFound);
-  }
-
-  @override
-  @optionalTypeArgs
-  TResult maybeWhen<TResult extends Object?>({
-    TResult Function()? noSavedTv,
-    TResult Function(String tvName)? connecting,
-    TResult Function(String tvId, String tvName, String host, int port)? ready,
-    TResult Function(String tvName)? rediscovering,
-    TResult Function(String tvName, int attempt, int maxAttempts)? reconnecting,
-    TResult Function(String tvId, String tvName, String reason)?
-    pairingRequired,
-    TResult Function(String reason, bool tvNotFound)? failed,
-    required TResult orElse(),
-  }) {
-    if (failed != null) {
-      return failed(reason, tvNotFound);
-    }
-    return orElse();
-  }
-
-  @override
-  @optionalTypeArgs
-  TResult map<TResult extends Object?>({
-    required TResult Function(AutoConnectNoSavedTv value) noSavedTv,
-    required TResult Function(AutoConnectConnecting value) connecting,
-    required TResult Function(AutoConnectReady value) ready,
-    required TResult Function(AutoConnectRediscovering value) rediscovering,
-    required TResult Function(AutoConnectReconnecting value) reconnecting,
-    required TResult Function(AutoConnectPairingRequired value) pairingRequired,
-    required TResult Function(AutoConnectFailed value) failed,
-  }) {
-    return failed(this);
-  }
-
-  @override
-  @optionalTypeArgs
-  TResult? mapOrNull<TResult extends Object?>({
-    TResult? Function(AutoConnectNoSavedTv value)? noSavedTv,
-    TResult? Function(AutoConnectConnecting value)? connecting,
-    TResult? Function(AutoConnectReady value)? ready,
-    TResult? Function(AutoConnectRediscovering value)? rediscovering,
-    TResult? Function(AutoConnectReconnecting value)? reconnecting,
-    TResult? Function(AutoConnectPairingRequired value)? pairingRequired,
-    TResult? Function(AutoConnectFailed value)? failed,
-  }) {
-    return failed?.call(this);
-  }
-
-  @override
-  @optionalTypeArgs
-  TResult maybeMap<TResult extends Object?>({
-    TResult Function(AutoConnectNoSavedTv value)? noSavedTv,
-    TResult Function(AutoConnectConnecting value)? connecting,
-    TResult Function(AutoConnectReady value)? ready,
-    TResult Function(AutoConnectRediscovering value)? rediscovering,
-    TResult Function(AutoConnectReconnecting value)? reconnecting,
-    TResult Function(AutoConnectPairingRequired value)? pairingRequired,
-    TResult Function(AutoConnectFailed value)? failed,
-    required TResult orElse(),
-  }) {
-    if (failed != null) {
-      return failed(this);
-    }
-    return orElse();
-  }
-}
-
-abstract class AutoConnectFailed implements AutoConnectState {
-  const factory AutoConnectFailed({
-    required final String reason,
-    required final bool tvNotFound,
-  }) = _$AutoConnectFailedImpl;
-
-  String get reason;
-  bool get tvNotFound;
-
-  /// Create a copy of AutoConnectState
-  /// with the given fields replaced by the non-null parameter values.
-  @JsonKey(includeFromJson: false, includeToJson: false)
-  _$$AutoConnectFailedImplCopyWith<_$AutoConnectFailedImpl> get copyWith =>
-      throw _privateConstructorUsedError;
 }

@@ -5,7 +5,7 @@ part 'saved_tv.g.dart';
 
 /// A TV the user has paired with, remembered across launches.
 ///
-/// Stored in Hive under [StorageKeys.lastConnectedTv] as JSON. The client
+/// Stored in Hive under `saved_tvs` as a JSON list. The client
 /// certificate and the TV certificate live elsewhere (secure storage / Hive
 /// keyed by [id]); this is only what is needed to reconnect without discovery.
 @freezed

@@ -2,6 +2,7 @@ import 'package:injectable/injectable.dart';
 
 import '../domain/repositories/remote_repository.dart';
 import '../domain/use_cases/forget_tv.dart';
+import '../presentation/bloc/auto_connect_engine.dart';
 import '../presentation/bloc/remote_bloc.dart';
 
 /// Builds [RemoteBloc] with the forget action as a callback.
@@ -16,6 +17,9 @@ import '../presentation/bloc/remote_bloc.dart';
 @module
 abstract class RemoteBlocModule {
   @injectable
-  RemoteBloc remoteBloc(RemoteRepository repository, ForgetTv forgetTv) =>
-      RemoteBloc(repository, (deviceId) => forgetTv(deviceId));
+  RemoteBloc remoteBloc(
+    AutoConnectEngine engine,
+    RemoteRepository repository,
+    ForgetTv forgetTv,
+  ) => RemoteBloc(engine, repository, (deviceId) => forgetTv(deviceId));
 }

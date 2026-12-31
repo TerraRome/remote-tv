@@ -3,251 +3,223 @@ import 'dart:async';
 import '../../../../core/drivers/driver_exception.dart';
 import '../../../../core/logger/app_logger.dart';
 import '../../domain/entities/saved_tv.dart';
+import '../../domain/repositories/remote_link.dart';
+import '../../domain/repositories/saved_tv_gateway.dart';
 import 'auto_connect_state.dart';
 
-/// Opens a remote connection to [host]. Throws [DriverPairingRequiredException]
-/// when the TV rejects our certificate.
-typedef RemoteConnector = Future<void> Function(String host);
-
-/// Short mDNS scan; returns the new host for [deviceId], or null when the TV is
-/// not advertising.
+/// Short mDNS scan; returns the current host of [deviceId], or null when the TV
+/// is not advertising.
 typedef HostResolver = Future<String?> Function(String deviceId);
 
-/// Reads and updates the remembered TV.
-abstract interface class SavedTvGateway {
-  SavedTv? read();
-  Future<void> writeHost(String deviceId, String host);
-}
-
-/// Drives the "open the app and it just connects" flow.
+/// The only owner of the remote connection.
 ///
-/// Deliberately free of Flutter and Hive so the whole decision tree — stored
-/// address, DHCP change, rejection, backoff — can be unit tested with fakes.
-///
-/// Order of operations for [start]:
-///  1. no saved TV -> [AutoConnectNoSavedTv];
-///  2. try the stored host;
-///  3. on failure, one mDNS scan matched by device id, then retry once;
-///  4. still failing -> [AutoConnectFailed] with `tvNotFound: true`.
-///
-/// [reconnectAfterDrop] retries with a bounded backoff (1s, 2s, 4s) and never
-/// runs forever.
+/// Free of Flutter and Hive so the whole decision tree can be tested with fakes.
+/// One loop runs at a time; [_generation] makes an older one go quiet.
 final class AutoConnectEngine {
   AutoConnectEngine({
     required SavedTvGateway gateway,
-    required RemoteConnector connector,
+    required RemoteLink link,
     required HostResolver resolver,
     this.backoff = const [
-      Duration(seconds: 1),
       Duration(seconds: 2),
       Duration(seconds: 4),
+      Duration(seconds: 8),
+      Duration(seconds: 15),
+      Duration(seconds: 30),
     ],
+    this.unreachableAfter = const Duration(seconds: 6),
+    this.rejectionRetryAfter = const Duration(seconds: 1),
   }) : _gateway = gateway,
-       _connector = connector,
-       _resolver = resolver;
+       _link = link,
+       _resolver = resolver {
+    _drops = _link.drops.listen((_) => _onDrop());
+  }
 
   final SavedTvGateway _gateway;
-  final RemoteConnector _connector;
+  final RemoteLink _link;
   final HostResolver _resolver;
 
-  /// Delays between reconnect attempts. Its length is the attempt budget.
+  /// Waits between rounds; the last one repeats.
   final List<Duration> backoff;
-
-  int get maxAttempts => backoff.length;
+  final Duration unreachableAfter;
+  final Duration rejectionRetryAfter;
 
   final _states = StreamController<AutoConnectState>.broadcast();
+  late final StreamSubscription<void> _drops;
 
   AutoConnectState _state = const AutoConnectState.noSavedTv();
   AutoConnectState get state => _state;
-
-  /// Emits every state change. The bloc mirrors this into the UI.
   Stream<AutoConnectState> get states => _states.stream;
 
-  /// Set while the app is backgrounded: no reconnect loops may run.
+  SavedTv? _current;
+  int _generation = 0;
   bool _suspended = false;
+  Timer? _slow;
+  Timer? _pause;
+
+  void start() {
+    final saved = _gateway.read();
+    if (saved != null && saved.paired) connectTo(saved);
+  }
+
+  void connectTo(SavedTv tv) {
+    _current = tv;
+    _restart();
+  }
+
+  void retry() => _restart();
+
+  Future<void> stop() async {
+    _cancel();
+    _current = null;
+    _emit(const AutoConnectState.noSavedTv());
+    await _link.disconnect();
+  }
+
+  /// Stop the loop while in the background; a live connection stays.
+  void suspend() {
+    _suspended = true;
+    _cancel();
+    // No attempt may survive into the background; resume starts a fresh one.
+    if (_state is! AutoConnectReady) unawaited(_link.disconnect());
+  }
+
+  Future<void> onResumed() async {
+    _suspended = false;
+    if (_current == null) return;
+    if (_state is AutoConnectReady) {
+      final generation = _generation;
+      await _link.dropIfStale();
+      if (generation != _generation || _link.isConnected) return;
+    }
+    _restart();
+  }
+
+  Future<void> dispose() async {
+    _cancel();
+    await _drops.cancel();
+    await _states.close();
+  }
+
+  void _onDrop() {
+    // Still connected: the event is about a connection we replaced.
+    if (_state is AutoConnectReady && !_suspended && !_link.isConnected) {
+      _restart();
+    }
+  }
+
+  void _cancel() {
+    _generation++;
+    _slow?.cancel();
+    // A loop waiting on this timer is simply never resumed.
+    _pause?.cancel();
+  }
+
+  void _restart() {
+    final tv = _current;
+    if (tv == null) return;
+    _cancel();
+    _emit(AutoConnectState.connecting(tv));
+    // onResumed runs the loop.
+    if (_suspended) return;
+    _slow = Timer(unreachableAfter, _markUnreachable);
+    unawaited(_run(_generation));
+  }
+
+  Future<void> _run(int generation) async {
+    if (await _attempt(generation)) return;
+    _markUnreachable();
+    for (var round = 0; ; round++) {
+      await _rescan(generation);
+      if (await _attempt(generation)) return;
+      await _wait(backoff[round < backoff.length ? round : backoff.length - 1]);
+    }
+  }
+
+  /// True when the loop is over: connected, rejected or superseded.
+  Future<bool> _attempt(int generation) async {
+    for (var rejected = false; ; rejected = true) {
+      if (generation != _generation) return true;
+      try {
+        await _link.connect(_current!);
+        if (generation != _generation) return true;
+        await _remember();
+        if (generation != _generation) return true;
+        // It may have dropped while we were writing.
+        if (!_link.isConnected) return false;
+        _slow?.cancel();
+        _emit(AutoConnectState.ready(_current!));
+        return true;
+      } on DriverPairingRequiredException catch (error) {
+        if (generation != _generation) return true;
+        AppLogger.w('[auto] TV rejected our certificate', error);
+        // Once can also be a TV that is restarting.
+        if (rejected) {
+          await _onRejected(generation);
+          return true;
+        }
+        await _wait(rejectionRetryAfter);
+      } catch (error, stackTrace) {
+        if (generation != _generation) return true;
+        AppLogger.w('[auto] ${_current!.host} failed', error, stackTrace);
+        return false;
+      }
+    }
+  }
+
+  Future<void> _onRejected(int generation) async {
+    _slow?.cancel();
+    _emit(AutoConnectState.pairingRequired(_current!));
+    // Another device may have taken the old address.
+    if (await _rescan(generation) && generation == _generation) _restart();
+  }
+
+  /// Stores a changed address; true if it changed.
+  Future<bool> _rescan(int generation) async {
+    if (generation != _generation) return false;
+    final tv = _current!;
+    try {
+      final host = await _resolver(tv.id);
+      if (generation != _generation || host == null || host == tv.host) {
+        return false;
+      }
+      AppLogger.i('[auto] address changed ${tv.host} -> $host');
+      _current = tv.copyWith(host: host);
+      final stored = _gateway.byId(tv.id);
+      if (stored != null) await _gateway.update(stored.copyWith(host: host));
+      return true;
+    } catch (error, stackTrace) {
+      AppLogger.w('[auto] rescan failed', error, stackTrace);
+      return false;
+    }
+  }
+
+  /// Marks the current TV as last used, unless it was forgotten meanwhile.
+  Future<void> _remember() async {
+    if (_gateway.byId(_current!.id) == null) return;
+    _current = _current!.copyWith(lastConnectedAt: DateTime.now());
+    try {
+      await _gateway.write(_current!);
+    } catch (error, stackTrace) {
+      AppLogger.w('[auto] could not store the TV', error, stackTrace);
+    }
+  }
+
+  Future<void> _wait(Duration duration) {
+    final done = Completer<void>();
+    _pause = Timer(duration, done.complete);
+    return done.future;
+  }
+
+  void _markUnreachable() {
+    if (_state is AutoConnectConnecting) {
+      _emit(AutoConnectState.unreachable(_current!));
+    }
+  }
 
   void _emit(AutoConnectState next) {
+    if (next == _state) return;
     _state = next;
     if (!_states.isClosed) _states.add(next);
   }
-
-  /// Called once at startup.
-  Future<void> start() async {
-    final saved = _gateway.read();
-    if (saved == null || !saved.paired) {
-      AppLogger.d('[auto] no saved TV');
-      _emit(const AutoConnectState.noSavedTv());
-      return;
-    }
-    AppLogger.i('[auto] saved TV ${saved.id} (${saved.name}) at ${saved.host}');
-    await _connectInitial(saved);
-  }
-
-  Future<void> _connectInitial(SavedTv saved) async {
-    _emit(AutoConnectState.connecting(tvName: saved.name));
-
-    try {
-      await _connector(saved.host);
-      _emit(
-        AutoConnectState.ready(
-          tvId: saved.id,
-          tvName: saved.name,
-          host: saved.host,
-          port: saved.port,
-        ),
-      );
-      return;
-    } on DriverPairingRequiredException catch (error) {
-      // Identity rejected: retrying or rescanning cannot help.
-      AppLogger.w('[auto] TV rejected our certificate', error);
-      _emit(
-        AutoConnectState.pairingRequired(
-          tvId: saved.id,
-          tvName: saved.name,
-          reason: error.message,
-        ),
-      );
-      return;
-    } catch (error, stackTrace) {
-      AppLogger.w('[auto] stored host ${saved.host} failed', error, stackTrace);
-    }
-
-    // The address may be stale (DHCP). One scan, matched by stable id.
-    _emit(AutoConnectState.rediscovering(tvName: saved.name));
-    final String? newHost;
-    try {
-      newHost = await _resolver(saved.id);
-    } on Object catch (error, stackTrace) {
-      AppLogger.w('[auto] rediscovery failed', error, stackTrace);
-      _emit(
-        AutoConnectState.failed(
-          reason: 'Pencarian TV gagal: $error',
-          tvNotFound: true,
-        ),
-      );
-      return;
-    }
-
-    if (newHost == null) {
-      AppLogger.w('[auto] TV ${saved.id} not found on the network');
-      _emit(
-        const AutoConnectState.failed(
-          reason: 'TV tidak ditemukan di jaringan',
-          tvNotFound: true,
-        ),
-      );
-      return;
-    }
-
-    if (newHost != saved.host) {
-      AppLogger.i('[auto] address changed ${saved.host} -> $newHost');
-      await _gateway.writeHost(saved.id, newHost);
-    }
-
-    try {
-      await _connector(newHost);
-      _emit(
-        AutoConnectState.ready(
-          tvId: saved.id,
-          tvName: saved.name,
-          host: newHost,
-          port: saved.port,
-        ),
-      );
-    } on DriverPairingRequiredException catch (error) {
-      _emit(
-        AutoConnectState.pairingRequired(
-          tvId: saved.id,
-          tvName: saved.name,
-          reason: error.message,
-        ),
-      );
-    } catch (error, stackTrace) {
-      AppLogger.w('[auto] reconnect at $newHost failed', error, stackTrace);
-      _emit(
-        AutoConnectState.failed(
-          reason: 'Gagal menyambung ke ${saved.name}: $error',
-          tvNotFound: false,
-        ),
-      );
-    }
-  }
-
-  /// Called when the app resumes or the network changes.
-  ///
-  /// No-op unless there is a saved TV and the current state is not already
-  /// ready or suspended.
-  Future<void> onResumed() async {
-    _suspended = false;
-    final saved = _gateway.read();
-    if (saved == null || !saved.paired) return;
-    if (_state is AutoConnectReady) return;
-    if (_state is AutoConnectPairingRequired) return;
-    await _connectInitial(saved);
-  }
-
-  /// Stop any reconnect work. Called when the app goes to the background.
-  void suspend() {
-    _suspended = true;
-  }
-
-  /// Bounded retry loop used after a live connection drops.
-  ///
-  /// Returns true when a connection was re-established. Never loops forever:
-  /// after the last backoff delay the state becomes [AutoConnectFailed].
-  Future<bool> reconnectAfterDrop() async {
-    final saved = _gateway.read();
-    if (saved == null || !saved.paired) return false;
-    if (_suspended) {
-      AppLogger.d('[auto] reconnect skipped: app is in the background');
-      return false;
-    }
-
-    for (var attempt = 0; attempt < backoff.length; attempt++) {
-      if (_suspended) return false;
-      _emit(
-        AutoConnectState.reconnecting(
-          tvName: saved.name,
-          attempt: attempt + 1,
-          maxAttempts: backoff.length,
-        ),
-      );
-      await Future<void>.delayed(backoff[attempt]);
-      if (_suspended) return false;
-
-      try {
-        await _connector(saved.host);
-        _emit(
-          AutoConnectState.ready(
-            tvId: saved.id,
-            tvName: saved.name,
-            host: saved.host,
-            port: saved.port,
-          ),
-        );
-        return true;
-      } on DriverPairingRequiredException catch (error) {
-        _emit(
-          AutoConnectState.pairingRequired(
-            tvId: saved.id,
-            tvName: saved.name,
-            reason: error.message,
-          ),
-        );
-        return false;
-      } catch (error, stackTrace) {
-        AppLogger.w('[auto] attempt ${attempt + 1} failed', error, stackTrace);
-      }
-    }
-
-    _emit(
-      AutoConnectState.failed(
-        reason: 'Tidak bisa menyambung ulang ke ${saved.name}',
-        tvNotFound: false,
-      ),
-    );
-    return false;
-  }
-
-  Future<void> dispose() => _states.close();
 }
